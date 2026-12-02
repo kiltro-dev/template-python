@@ -21,7 +21,7 @@ cd template-python
 python3 -m venv venv
 source venv/bin/activate          # Windows: .\venv\Scripts\Activate.ps1
 
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # entorno local: ejecución + pruebas
 cp .env.example .env              # Windows: Copy-Item .env.example .env
 ```
 
@@ -127,6 +127,8 @@ Desde la raíz del repositorio, con el entorno virtual activo:
 | `python verificar_fastapi.py` | Chequeo de entorno U3.2 | consola | 3 |
 | `python verificar_servicio.py` | DOC-1/2 + CA-01/02/03 contra la app | consola, exit 0/1 | 3 |
 | `uvicorn servicio.main:app --reload` | Sirve la API en :8000 | `/docs` | 3 |
+| `python verificar_dockerfile.py` | 7 reglas del Dockerfile (sin construir) | consola, exit 0/1 | 3 |
+| `python verificar_imagen.py alinea:0.1` | 6 checks contra contenedor real | consola, exit 0/1 | 3 |
 
 ## El módulo (`src/consumir_gemini.py`)
 

@@ -1,0 +1,14 @@
+.git
+.venv
+venv
+.venv-viejo
+__pycache__
+*.pyc
+.env
+tests
+docs
+apuntes
+vectorstore
+node_modules
+chrome-headless-shell
+.pytest_cache
