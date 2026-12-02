@@ -22,6 +22,7 @@ funcionalidades = [
     {"id": "RF-08", "horas": 10, "capa": "otra", "nombre": "Sistema real de calificaciones", "tipo": "deseable", "novedad": True, "sistema_real": True},
     {"id": "RF-09", "horas": 12, "capa": "otra", "nombre": "Login y progreso de alumnos", "tipo": "deseable", "novedad": True, "sistema_real": False},
     {"id": "RF-11", "horas": 8, "capa": "otra", "nombre": "Envio por mensajeria externa", "tipo": "deseable", "novedad": True, "sistema_real": True},
+    {"id": "RF-13", "horas": 3, "capa": "otra", "nombre": "Lectura de workspace en solo lectura", "tipo": "deseable", "novedad": True, "sistema_real": False},
 ]
 
 
