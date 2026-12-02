@@ -99,26 +99,34 @@ python -m pytest tests/test_gate2.py -v   # 4 no compensables
 
 Desde la raíz del repositorio, con el entorno virtual activo:
 
-| Comando | Qué hace | Evidencia |
-| :--- | :--- | :--- |
-| `python src/main.py` | Miniaplicación: pregunta → respuesta | consola |
-| `python src/cliente.py` | Ensayo de rate limit: 10 consultas seguidas con reintento y costo | consola |
-| `python src/probar_costo.py` | Pruebas de `calcular_costo` (datos sintéticos + petición real) | consola |
-| `python src/comparar_modelos.py` | Latencia, costo y calidad de 2 modelos | `docs/tarea_modulo1_bloque9/comparativa_modelos.json` |
-| `python prompts/test_consistencia.py` | Banco de prompts, 3 repeticiones c/u | `prompts/registro_resultados.json` |
-| `python src/indexar_corpus.py` | Indexa 9 chunks con metadata e ids | `vectorstore/` |
-| `python src/recuperacion.py` | 2 preguntas → longitudes + citas (sin texto crudo) | consola |
-| `python src/evaluacion_recuperacion.py` | P/R sobre 11 casos | `resultados_evaluacion.txt` |
-| `python src/registro_rag.py` | 3 consultas instrumentadas | `registros_latencia_costo.jsonl` |
-| `python src/dataset_tuning.py` | 12 ejemplos + balance + validación | consola |
-| `python src/decision.py` | Puntaje RAG/full/PEFT del caso propio | `docs/decision_personalizacion.md` |
-| `python src/logging_rag.py` | Demo traza + filtro + consumo | consola (JSON) |
-| `python src/registro_prompts.py` | 2 versiones + diff | consola |
-| `python src/grafo_supervision.py` | Interrupt: approve + reject | consola |
-| `python src/matriz_riesgos.py` | 7 riesgos puntuados | consola |
-| `python verificar_entorno.py` | Chequeo pre-corrida Gate 2 | consola, exit 0/1 |
-| `python src/servicio_rag.py` | Servicio integrado + supervisión | consola |
-| `python -m pytest tests/ -v` | Suite: 30 mocks + 4 Gate 2 (API real) | consola |
+| Comando | Qué hace | Evidencia | Gate |
+| :--- | :--- | :--- | :--- |
+| `python src/main.py` | Miniaplicación: pregunta → respuesta | consola | 1 |
+| `python src/cliente.py` | Ensayo de rate limit: 10 consultas seguidas con reintento y costo | consola | 1 |
+| `python src/probar_costo.py` | Pruebas de `calcular_costo` (datos sintéticos + petición real) | consola | 1 |
+| `python src/comparar_modelos.py` | Latencia, costo y calidad de 2 modelos | `docs/tarea_modulo1_bloque9/comparativa_modelos.json` | 1 |
+| `python prompts/test_consistencia.py` | Banco de prompts, 3 repeticiones c/u | `prompts/registro_resultados.json` | 1 |
+| `python src/indexar_corpus.py` | Indexa 9 chunks con metadata e ids | `vectorstore/` | 2 |
+| `python src/recuperacion.py` | 2 preguntas → longitudes + citas (sin texto crudo) | consola | 2 |
+| `python src/evaluacion_recuperacion.py` | P/R sobre 11 casos | `resultados_evaluacion.txt` | 2 |
+| `python src/registro_rag.py` | 3 consultas instrumentadas | `registros_latencia_costo.jsonl` | 2 |
+| `python src/dataset_tuning.py` | 12 ejemplos + balance + validación | consola | 2 |
+| `python src/decision.py` | Puntaje RAG/full/PEFT del caso propio | `docs/decision_personalizacion.md` | 2 |
+| `python src/logging_rag.py` | Demo traza + filtro + consumo | consola (JSON) | 2 |
+| `python src/registro_prompts.py` | 2 versiones + diff | consola | 2 |
+| `python src/grafo_supervision.py` | Interrupt: approve + reject | consola | 2 |
+| `python src/matriz_riesgos.py` | 7 riesgos puntuados | consola | 2 |
+| `python verificar_entorno.py` | Chequeo pre-corrida Gate 2 | consola, exit 0/1 | 2 |
+| `python src/servicio_rag.py` | Servicio integrado + supervisión | consola | 2 |
+| `python -m pytest tests/ -v` | Suite: 30 mocks + 4 Gate 2 (API real) | consola | 1–2 |
+| `python crear_ficha.py` | Genera esqueleto de la ficha (no sobrescribe) | `docs/ficha_diseno_funcional.md` | 3 |
+| `python verificar_ficha.py` | Reglas de ficha 1–3 | consola, exit 0/1 | 3 |
+| `python presupuesto_alcance.py` | Pedido vs presupuesto con tu lista | consola | 3 |
+| `python resumen_ficha.py` | Hechos objetivos de la ficha | consola | 3 |
+| `python verificar_ficha_completa.py` | Coherencia 5 secciones + revisión | consola, exit 0/1 | 3 |
+| `python verificar_fastapi.py` | Chequeo de entorno U3.2 | consola | 3 |
+| `python verificar_servicio.py` | DOC-1/2 + CA-01/02/03 contra la app | consola, exit 0/1 | 3 |
+| `uvicorn servicio.main:app --reload` | Sirve la API en :8000 | `/docs` | 3 |
 
 ## El módulo (`src/consumir_gemini.py`)
 
@@ -146,7 +154,7 @@ git ls-files | grep .env         # debe listar solo .env.example
 git log --all --oneline -- .env  # no debe devolver nada
 ```
 
-## Registro del ensayo de instalación limpia
+## Registro del ensayo limpio Gate 1
 
 - **Fecha:** 2026-10-22
 - **Método:** clonado del repositorio remoto a una carpeta limpia, entorno virtual nuevo desde cero, instalación únicamente desde `requirements.txt`, y ejecución siguiendo los pasos de este README

@@ -1,7 +1,7 @@
 # Tareas con tecnologia que nunca usaste cuestan mas de lo que parece
 FACTOR_NOVEDAD = 1.5
 # Horas de laboratorio y evidencia que quedan en el modulo
-HORAS_DISPONIBLES = 50
+HORAS_DISPONIBLES = 80
 # Parte reservada para pruebas, documentacion y ensayo de la defensa
 RESERVA_PRUEBAS_DOCS = 0.30
 # Parte reservada para imprevistos
@@ -13,7 +13,7 @@ funcionalidades = [
     {"id": "RF-01", "horas": 3, "capa": "api", "nombre": "Endpoint de consulta con respuesta en JSON", "tipo": "imprescindible", "novedad": True, "sistema_real": False},
     {"id": "RF-02", "horas": 2, "capa": "rag", "nombre": "Respuesta con fuente citada", "tipo": "imprescindible", "novedad": False, "sistema_real": False},
     {"id": "RF-03", "horas": 2, "capa": "rag", "nombre": "Caso negativo", "tipo": "imprescindible", "novedad": False, "sistema_real": False},
-    {"id": "RF-04", "horas": 2, "capa": "otra", "nombre": "Estado de entrega con datos simulados", "tipo": "deseable", "novedad": False, "sistema_real": False},
+    {"id": "RF-04", "horas": 2, "capa": "otra", "nombre": "Lecciones por identificador (simuladas)", "tipo": "imprescindible", "novedad": False, "sistema_real": False},
     {"id": "RF-05", "horas": 3, "capa": "otra", "nombre": "Pagina con leccion y chat, usable en movil", "tipo": "imprescindible", "novedad": True, "sistema_real": False},
     {"id": "RNF-03", "horas": 3, "capa": "contenedor", "nombre": "Contenedor que levanta con un comando", "tipo": "imprescindible", "novedad": True, "sistema_real": False},
     {"id": "RNF-04", "horas": 1, "capa": "api", "nombre": "Filtro de inyeccion verificado", "tipo": "imprescindible", "novedad": False, "sistema_real": False},
