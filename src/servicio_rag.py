@@ -69,7 +69,8 @@ def cargar_indice():
     return vectorstore, "indice_reutilizado"
 
 
-def responder(pregunta, vectorstore, estado_indice, k=3):
+def responder(pregunta, vectorstore, estado_indice, k=3, llm=None):
+    """Pipeline completo. `llm` inyectable para pruebas (por defecto, Gemini)."""
     token = trace_id_var.set("trace-" + uuid.uuid4().hex[:8])
     auditoria = []
     try:
@@ -106,7 +107,8 @@ def responder(pregunta, vectorstore, estado_indice, k=3):
             f"[{d.metadata.get('fuente', 'desconocida')}] {d.page_content}"
             for d in limpios
         )
-        respuesta = ChatGoogleGenerativeAI(model=MODELO_CHAT).invoke(
+        modelo = llm if llm is not None else ChatGoogleGenerativeAI(model=MODELO_CHAT)
+        respuesta = modelo.invoke(
             PROMPT_SERVICIO.format(contexto=contexto, pregunta=pregunta)
         )
         registrar_consumo(respuesta)

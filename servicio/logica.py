@@ -37,8 +37,6 @@ LECCIONES = {
     },
 }
 
-VACIA = {"titulo": "sin informacion", "md": ""}
-
 
 def responder(pregunta):
     """Devuelve (texto, [fuentes]) para una pregunta en lenguaje natural."""
@@ -50,6 +48,8 @@ def responder(pregunta):
 
 
 def obtener_leccion(leccion_id):
-    """Devuelve {titulo, md} de una lección (fuente única simulada)."""
-    entrada = LECCIONES.get(leccion_id, VACIA)
+    """Devuelve {titulo, md} o None si la lección no existe."""
+    entrada = LECCIONES.get(leccion_id)
+    if entrada is None:
+        return None
     return {"titulo": entrada["titulo"], "md": entrada["md"]}

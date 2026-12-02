@@ -5,10 +5,11 @@ Usa el cliente de pruebas de FastAPI (sin servidor). Exit 0 si todo pasa.
 
 from fastapi.testclient import TestClient
 
+from datos_tema import FUENTE_OK, PREGUNTA_NEGATIVA, PREGUNTA_OK
 from servicio.main import app
 
 cliente = TestClient(app)
-PREGUNTA = "¿Qué tamaño de chunk usar?"
+PREGUNTA = PREGUNTA_OK
 
 
 def esquema():
@@ -48,16 +49,14 @@ def ca_02():
     r = cliente.post("/consultas", json={"pregunta": PREGUNTA})
     datos = r.json()
     ok = (
-        "chunking.md" in datos["fuentes"]
+        FUENTE_OK in datos["fuentes"]
         and "200 caracteres" in datos["respuesta"]
     )
     return ok, f"fuentes: {datos['fuentes']}"
 
 
 def ca_03():
-    r = cliente.post(
-        "/consultas", json={"pregunta": "¿Cuánto cuesta el envío a Isla de Pascua?"}
-    )
+    r = cliente.post("/consultas", json={"pregunta": PREGUNTA_NEGATIVA})
     datos = r.json()
     ok = datos["fuentes"] == [] and datos["respuesta"].startswith(
         "No encuentro"

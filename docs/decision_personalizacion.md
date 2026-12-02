@@ -30,3 +30,14 @@ etiquetados y el umbral es 200, así que faltan 188 ejemplos, unas 15,7 horas
 de etiquetado a 5 minutos por ejemplo; además la cuenta tendría que habilitar
 tuning (hoy responde 501). Monitoreo comprometido: repetir la muestra de 20
 sobre tráfico real; si 3 o más fallan el formato, se reabre la decisión.
+
+## 5. Sensibilidad y evidencia cruzada (ampliación 2026-12-02)
+Si `informacion_cambia_seguido` pasara a True (catálogo o precios
+volátiles), RAG subiría a 5 y la decisión se mantendría; si el formato se
+degradara en tráfico real (3+ fallos de 20), PEFT subiría a 3 y se
+reevaluaría como complemento, sin desplazar a RAG como base. Ningún cambio
+de una sola respuesta invierte el orden salvo dataset ≥200 + tuning
+habilitado juntos, que hoy no existen. Evidencia: `src/decision.py`
+(puntaje), `resultados_metricas.json` (20/20 JSON válido),
+`src/dataset_tuning.py` (12 ejemplos), `resultados_evaluacion.txt` (P 0.364
+/ R 1.000 sobre 11 casos), `src/matriz_riesgos.py` (7 riesgos).

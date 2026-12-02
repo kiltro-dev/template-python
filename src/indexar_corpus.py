@@ -64,7 +64,8 @@ def construir_metadatas(corpus):
     return [{"fuente": f"doc{i}.md"} for i in range(len(corpus))]
 
 
-def indexar_corpus(corpus, splitter, embeddings, persist_directory):
+def indexar_corpus(corpus, splitter, embeddings, persist_directory,
+                   collection_name=None):
     """Parte documento por documento (para ids trazables), calcula un
     embedding por chunk y persiste con metadata e ids (sin ejecutar nada
     fuera de esta llamada: recibe splitter y embeddings inyectados)."""
@@ -78,13 +79,36 @@ def indexar_corpus(corpus, splitter, embeddings, persist_directory):
         for j, chunk in enumerate(subchunks):
             chunks.append(chunk)
             ids.append(f"doc{i}" if len(subchunks) == 1 else f"doc{i}_c{j}")
+    extra = {"collection_name": collection_name} if collection_name else {}
     vectorstore = Chroma.from_documents(
         documents=chunks,
         embedding=embeddings,
         ids=ids,
         persist_directory=persist_directory,
+        **extra,
     )
     return vectorstore, len(chunks)
+
+
+def cargar_o_crear_indice(persist_directory, embeddings,
+                          collection_name="alinea"):
+    """Reutiliza el índice si ya tiene documentos; si no, lo crea.
+
+    Devuelve (vectorstore, estado) con estado "indice_reutilizado" o
+    "indice_creado". Actualización incremental (Bloque 25): nunca duplica.
+    """
+    vectorstore = Chroma(
+        persist_directory=persist_directory,
+        embedding_function=embeddings,
+        collection_name=collection_name,
+    )
+    if len(vectorstore.get()["ids"]) > 0:
+        return vectorstore, "indice_reutilizado"
+    vectorstore, _ = indexar_corpus(
+        construir_corpus(), construir_splitter(), embeddings,
+        persist_directory, collection_name,
+    )
+    return vectorstore, "indice_creado"
 
 
 if __name__ == "__main__":
