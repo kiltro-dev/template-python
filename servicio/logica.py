@@ -1,22 +1,10 @@
 """Funcionalidad del servicio, sin nada de HTTP.
 
-Simulada por ahora (H1): en H2 el cuerpo de `responder` se reemplaza por la
-llamada al flujo RAG del Módulo 2, construido con pereza (lazy) para que el
-servicio arranque y muestre su documentación sin clave ni red.
+Las consultas las resuelve la cadena de `servicio/cadena.py` (Bloque 39);
+aquí quedan la delegación y las lecciones, simuladas por ahora (H1).
 """
 
-MANUAL = [
-    {
-        "fuente": "chunking.md",
-        "palabras": ("chunk",),
-        "texto": "Usa chunks de 200 caracteres con solapamiento de 30.",
-    },
-    {
-        "fuente": "embeddings.md",
-        "palabras": ("embedding",),
-        "texto": "Los embeddings son vectores que capturan el significado.",
-    },
-]
+from servicio import cadena
 
 LECCIONES = {
     "chunking": {
@@ -40,11 +28,7 @@ LECCIONES = {
 
 def responder(pregunta):
     """Devuelve (texto, [fuentes]) para una pregunta en lenguaje natural."""
-    texto = pregunta.lower()
-    for entrada in MANUAL:
-        if any(palabra in texto for palabra in entrada["palabras"]):
-            return entrada["texto"], [entrada["fuente"]]
-    return "No encuentro esa información en el material.", []
+    return cadena.ejecutar(pregunta)
 
 
 def obtener_leccion(leccion_id):

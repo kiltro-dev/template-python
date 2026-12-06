@@ -86,7 +86,9 @@ python -m pytest tests/test_gate2.py -v   # 4 no compensables
 │   ├── main.py                # endpoints /salud, /consultas, /lecciones/{id}
 │   ├── esquemas.py            # contrato Pydantic de entrada y salida
 │   ├── errores.py             # formato único de errores (422, 404/405, 500)
-│   ├── logica.py              # respuestas y lecciones (simuladas hasta H2)
+│   ├── logica.py              # delega las consultas en la cadena; lecciones simuladas (H1)
+│   ├── cadena.py              # B39: recuperar → construir_prompt → generar → empaquetar
+│   ├── contratos.py           # B39: guardias de contrato entre componentes (Pydantic)
 │   └── config.py              # configuración leída del entorno (clave y ENTORNO)
 ├── interfaz/                  # M3: página con lección y chat; llama a la API por red interna
 │   ├── main.py
@@ -95,7 +97,8 @@ python -m pytest tests/test_gate2.py -v   # 4 no compensables
 │   └── .dockerignore
 ├── prompts/                   # banco de 5 prompts + validación de consistencia
 ├── docs/                      # arquitectura, decisiones, ficha, límites, evidencias
-├── tests/                     # suite pytest (49 sin red + 4 Gate 2 con API real)
+├── tests/                     # suite pytest (85 sin red + 4 Gate 2 con API real)
+│   └── parciales/             # B39: 36 pruebas por componente, sin red, clave ni Docker
 ├── vectorstore/               # índice Chroma (generado, no se versiona)
 ├── resultados_evaluacion.txt  # P 0.364 / R 1.000 (Bloque 27)
 ├── registros_latencia_costo.jsonl  # corridas instrumentadas (Bloque 28)
@@ -125,6 +128,9 @@ python -m pytest tests/test_gate2.py -v   # 4 no compensables
 ├── buscar_secretos.py         # B38: secretos en repositorio e imagen
 ├── verificar_stack.py         # B38: levanta, comprueba y apaga la composición
 ├── verificar_entrega.py       # B38: comprobaciones de la entrega
+├── diagnostico.py             # B39: ejecuta la cadena paso a paso y muestra cada salida
+├── verificar_defectos.py      # B39: mete un defecto en una copia y dice si una prueba lo ve
+├── verificar_parciales.py     # B39: 5 reglas del plan de pruebas parciales
 ├── requirements.txt           # dependencias de la imagen de la API
 ├── requirements-dev.txt       # entorno local: ejecución + pruebas
 ├── README.md
@@ -155,7 +161,8 @@ Desde la raíz del repositorio, con el entorno virtual activo:
 | `python src/matriz_riesgos.py` | 7 riesgos puntuados | consola | 2 |
 | `python verificar_entorno.py` | Chequeo pre-corrida Gate 2 | consola, exit 0/1 | 2 |
 | `python src/servicio_rag.py` | Servicio integrado + supervisión | consola | 2 |
-| `python -m pytest tests/ -v` | Suite: 49 sin red + 4 Gate 2 (API real) | consola | 1–3 |
+| `python -m pytest tests/ -v` | Suite: 85 sin red + 4 Gate 2 (API real, carga `.env`) | consola | 1–3 |
+| `python -m pytest tests/parciales -q` | 36 pruebas por componente (sin red, clave ni Docker) | consola | 3 |
 | `python crear_ficha.py` | Genera esqueleto de la ficha (no sobrescribe) | `docs/ficha_diseno_funcional.md` | 3 |
 | `python verificar_ficha.py` | Reglas de ficha 1–3 | consola, exit 0/1 | 3 |
 | `python presupuesto_alcance.py` | Pedido vs presupuesto con tu lista | consola | 3 |
@@ -170,6 +177,9 @@ Desde la raíz del repositorio, con el entorno virtual activo:
 | `docker compose up -d --build` | Levanta API + interfaz | contenedores healthy | 3 |
 | `python verificar_stack.py` | 7 checks del stack + apaga limpio | consola, exit 0/1 | 3 |
 | `python verificar_entrega.py` | 7 checks de entrega B38 | consola, exit 0/1 | 3 |
+| `python diagnostico.py [pregunta]` | La cadena paso a paso: forma de cada salida o el paso que falla | consola, exit 0/1 | 3 |
+| `python verificar_defectos.py ARCHIVO "ACTUAL" "NUEVO" PRUEBA` | Defecto en una copia: DETECTADO / NO DETECTADO (comandos en `docs/pruebas_parciales.md`) | consola, exit 0/1/2 | 3 |
+| `python verificar_parciales.py` | 5 reglas PAR del plan de pruebas parciales | consola, exit 0/1 | 3 |
 
 ## El módulo (`src/consumir_gemini.py`)
 
@@ -254,7 +264,7 @@ No compensables: `tests/test_gate2.py` (4 tests contra servicio y grafo reales) 
 
 ## Qué sigue
 
-Módulo 3 en curso (U3.3 compose) → Gate 3.
+Módulo 3 en curso: U3.4 integración (B39 pruebas parciales hecho; sigue B40 ejecución end-to-end) → Gate 3.
 
 ## Despliegue con Docker Compose (B38)
 
