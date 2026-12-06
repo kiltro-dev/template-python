@@ -82,6 +82,7 @@ python -m pytest tests/test_gate2.py -v   # 4 no compensables
 │   ├── matriz_riesgos.py      # 7 riesgos puntuados con supervisión
 │   └── servicio_rag.py        # Gate 2: servicio integrado punta a punta
 ├── servicio/                  # M3: API FastAPI de ALINEA (sin lógica en la capa HTTP)
+│   ├── __init__.py
 │   ├── main.py                # endpoints /salud, /consultas, /lecciones/{id}
 │   ├── esquemas.py            # contrato Pydantic de entrada y salida
 │   ├── errores.py             # formato único de errores (422, 404/405, 500)
@@ -154,7 +155,7 @@ Desde la raíz del repositorio, con el entorno virtual activo:
 | `python src/matriz_riesgos.py` | 7 riesgos puntuados | consola | 2 |
 | `python verificar_entorno.py` | Chequeo pre-corrida Gate 2 | consola, exit 0/1 | 2 |
 | `python src/servicio_rag.py` | Servicio integrado + supervisión | consola | 2 |
-| `python -m pytest tests/ -v` | Suite: 30 mocks + 4 Gate 2 (API real) | consola | 1–2 |
+| `python -m pytest tests/ -v` | Suite: 49 sin red + 4 Gate 2 (API real) | consola | 1–3 |
 | `python crear_ficha.py` | Genera esqueleto de la ficha (no sobrescribe) | `docs/ficha_diseno_funcional.md` | 3 |
 | `python verificar_ficha.py` | Reglas de ficha 1–3 | consola, exit 0/1 | 3 |
 | `python presupuesto_alcance.py` | Pedido vs presupuesto con tu lista | consola | 3 |
@@ -164,7 +165,7 @@ Desde la raíz del repositorio, con el entorno virtual activo:
 | `python verificar_servicio.py` | DOC-1/2 + CA-01/02/03 contra la app | consola, exit 0/1 | 3 |
 | `uvicorn servicio.main:app --reload` | Sirve la API en :8000 | `/docs` | 3 |
 | `python verificar_dockerfile.py [Dockerfile]` | 7 reglas del Dockerfile (sin construir); DF-6 lee el `.dockerignore` de su carpeta. Interfaz: `interfaz/Dockerfile` | consola, exit 0/1 | 3 |
-| `python verificar_imagen.py` alinea/api:0.1 | 6 checks contra contenedor real | consola, exit 0/1 | 3 |
+| `python verificar_imagen.py alinea/api:0.1` | 6 checks contra contenedor real | consola, exit 0/1 | 3 |
 | `python buscar_secretos.py [imagen]` | 5 checks de secretos en repo e imagen (ej. alinea/api:0.1) | consola, exit 0/1 | 3 |
 | `docker compose up -d --build` | Levanta API + interfaz | contenedores healthy | 3 |
 | `python verificar_stack.py` | 7 checks del stack + apaga limpio | consola, exit 0/1 | 3 |
