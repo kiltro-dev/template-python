@@ -128,7 +128,11 @@ Desde la raíz del repositorio, con el entorno virtual activo:
 | `python verificar_servicio.py` | DOC-1/2 + CA-01/02/03 contra la app | consola, exit 0/1 | 3 |
 | `uvicorn servicio.main:app --reload` | Sirve la API en :8000 | `/docs` | 3 |
 | `python verificar_dockerfile.py` | 7 reglas del Dockerfile (sin construir) | consola, exit 0/1 | 3 |
-| `python verificar_imagen.py alinea:0.1` | 6 checks contra contenedor real | consola, exit 0/1 | 3 |
+| `python verificar_imagen.py` alinea/api:0.1 | 6 checks contra contenedor real | consola, exit 0/1 | 3 |
+| `python buscar_secretos.py [imagen]` | 5 checks de secretos en repo e imagen | consola, exit 0/1 | 3 |
+| `docker compose up -d --build` | Levanta API + interfaz | contenedores healthy | 3 |
+| `python verificar_stack.py` | 7 checks del stack + apaga limpio | consola, exit 0/1 | 3 |
+| `python verificar_entrega.py` | 7 checks de entrega B38 | consola, exit 0/1 | 3 |
 
 ## El módulo (`src/consumir_gemini.py`)
 
@@ -173,7 +177,7 @@ git log --all --oneline -- .env  # no debe devolver nada
 - **Fecha:** 2026-10-26 · **Modelo:** `gemini-3.6-flash` (cupos más bajos que el modelo por defecto; elegido a propósito para provocar el límite)
 - **Peticiones enviadas:** 10 (bucle de `python src/cliente.py`, sin esperas entre llamadas)
 - **Petición donde apareció el primer 429:** la número 2 (Respuesta 1) — reintento exitoso
-- **Esperas observadas:** `2.2s` · `2.0s → 4.1s` · `2.0s → 4.4s` · `2.0s → 4.0s` · `2.0s` — crecimiento exponencial con jitter (2 → 4), correcto
+- **Esperas observadas:** 2.2s · 2.0s → 4.1s · 2.0s → 4.4s · 2.0s → 4.0s · 2.0s — crecimiento exponencial con jitter (2 → 4), correcto
 - **Costo total del ensayo:** `$0.001223 USD` — registrado solo en las 8 peticiones que completaron
 - **Resultado:** 8/10 con éxito (2 de ellas tras reintentar); 2 agotaron los 3 intentos y terminaron en `RuntimeError` con mensaje claro. Las peticiones fallidas no registraron costo. Se observó además un 429 real en vivo con backoff funcionando (esperas 2 → 4 s).
 
@@ -188,7 +192,7 @@ git log --all --oneline -- .env  # no debe devolver nada
 ## Pruebas unitarias (Bloque 14)
 
 - **Qué cubre:** `tests/test_cliente.py`, 11 pruebas con mocks sobre el cliente modular — 5 de `enviar_peticion` (401/403 → `ValueError`, 429/503 → `TimeoutError`, éxito con `candidates`), 3 de `con_reintento` (reintenta `TimeoutError`, no toca `ValueError`, 3 intentos = 2 esperas), 1 de `registrar_costo` (entrada y salida por separado + acumulado igual) y 2 de `consultar_modelo` (`TimeoutError` agotado → `RuntimeError` claro, `ValueError` se propaga).
-- **Convención de mocks:** `patch` apunta donde se usa el nombre (`cliente.requests.post`, `cliente.time.sleep`), no donde se define. `enviar_peticion` está duplicada en `src/cliente.py` para que el cliente quede autocontenido (a pedido del curso).
+- **Convención de mocks:** `patch` apunta donde se usa el nombre (cliente.requests.post, cliente.time.sleep), no donde se define. `enviar_peticion` está duplicada en `src/cliente.py` para que el cliente quede autocontenido (a pedido del curso).
 
 ## Gate 2: dónde está cada dimensión
 
@@ -207,10 +211,56 @@ No compensables: `tests/test_gate2.py` (4 tests contra servicio y grafo reales) 
 
 - **Fecha:** 2026-11-23
 - **Método:** `git archive HEAD` + archivos nuevos a `/tmp/gate2-ensayo`, venv nuevo, `pip install -r requirements.txt` (122 paquetes, sin errores), `.env` con clave propia
-- **Encontrado:** `verificar_entorno.py` detectó índice faltante (exit 1) → `indexar_corpus.py` → 9 chunks → `Entorno listo`; pregunta demo de devoluciones no la responde el corpus (el modelo admite sin citar) → se cambió a pregunta del corpus en servicio y tests
-- **Resultados:** `servicio_rag.py` exit 0 (respuesta con `[doc0.md]`, interrupt + approve OK) · `test_gate2.py` 4 passed · suite total 34 passed · `main.py` Gate 1 intacto
-- **Corregido:** pregunta demo/test al corpus propio; `registro_rag.py` a huella+longitud (sin pregunta cruda); `decision.py` no sobrescribe el doc manual; demo de `recuperacion.py` sin prompt completo en consola
+- **Encontrado:** `verificar_entorno.py` detectó índice faltante (exit 1) → `src/indexar_corpus.py` → 9 chunks → `Entorno listo`; pregunta demo de devoluciones no la responde el corpus (el modelo admite sin citar) → se cambió a pregunta del corpus en servicio y tests
+- **Resultados:** `src/servicio_rag.py` exit 0 (respuesta con `[doc0.md]`, interrupt + approve OK) · `tests/test_gate2.py` 4 passed · suite total 34 passed · `src/main.py` Gate 1 intacto
+- **Corregido:** pregunta demo/test al corpus propio; `src/registro_rag.py` a huella+longitud (sin pregunta cruda); `src/decision.py` no sobrescribe el doc manual; demo de `src/recuperacion.py` sin prompt completo en consola
 
 ## Qué sigue
 
-Módulo 3 (FastAPI, Docker, QA) → Gate 3.
+Módulo 3 en curso (U3.3 compose) → Gate 3.
+
+## Despliegue con Docker Compose (B38)
+
+## Requisitos
+
+- Docker con Compose. Comprueba con `docker compose version`.
+- Los puertos 8000 y 8080 libres en tu equipo.
+- Opcional, para verificar: Python 3.12 con entorno virtual:
+  `python3 -m venv venv`, `source venv/bin/activate` y
+  `pip install -r requirements-dev.txt`.
+
+## Configuración
+
+1. Copia el archivo de ejemplo: `cp .env.example .env`
+2. Completa los valores en `.env`. El archivo `.env` no se sube a git.
+- `GEMINI_API_KEY` (secreto): clave de la API de Gemini. Puede quedar vacía: el servicio arranca y `/salud` dice "sin clave".
+- `ENTORNO` (configuración): `desarrollo` o `produccion`. Por omisión, `desarrollo`.
+
+## Cómo arrancar
+
+```bash
+docker compose up -d --build
+```
+
+Cuando termine, la solución queda en estas direcciones:
+
+- API y su documentación: http://127.0.0.1:8000/docs
+- Interfaz web: http://127.0.0.1:8080
+
+## Cómo comprobar que funciona
+
+1. `docker compose ps` debe mostrar `api` e `interfaz` en `healthy`.
+2. Abre http://127.0.0.1:8080 , pide la lección chunking y pregunta qué tamaño de chunk usar: debe aparecer una respuesta con la fuente chunking.md.
+3. Opcional: `python verificar_stack.py` ejecuta siete comprobaciones y termina con "7 de 7 comprobaciones cumplidas".
+
+## Cómo detener
+
+```bash
+docker compose down
+```
+
+## Problemas frecuentes
+
+- **Bind for 0.0.0.0:8000 failed: port is already allocated.** Otro programa usa el puerto. Detenlo o cambia el número de la izquierda en `ports` de `compose.yaml`.
+- **`/salud` dice "sin clave".** Es normal si no definiste GEMINI_API_KEY en `.env`. Si la definiste, recrea los contenedores con `docker compose up -d`.
+- **La interfaz responde 502.** La API no está disponible: mira `docker compose logs api`.

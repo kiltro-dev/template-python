@@ -48,7 +48,7 @@ Diagrama: docs/diagrama_arquitectura.png
 - Modelo: Gemini mediante API, con la clave en el archivo .env.
 - Vector store: Chroma persistido en la carpeta vectorstore/ montada como volumen, con índice construido por el script de ingesta (src/indexar_corpus.py) en el arranque documentado y reutilizado sin reconstruir después.
 - Orquestación: recuperación, filtro de inyección y generación con citas (Python + LangChain).
-- Exposición: servicio FastAPI con endpoints de consulta y estado, llamado desde el navegador por la interfaz en HTML + JS, lo que requiere CORS habilitado y el puerto de la API expuesto.
+- Exposición: servicio FastAPI con endpoints de consulta, estado y lecciones, consumido por la interfaz vía red interna (http://api:8000); el navegador solo habla con la interfaz.
 - Empaquetado: imagen Docker con compose de dos servicios (API e interfaz).
 
 ## 4. Criterios de aceptación
