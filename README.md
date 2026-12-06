@@ -10,7 +10,9 @@ Este repositorio es el proyecto único del programa: nace como esta miniaplicaci
 
 ## Requisitos
 
-- Python 3.12+ · Git · una API key de [Google AI Studio](https://aistudio.google.com/apikey)
+- Python 3.12+ · Git · una API key de [Google AI Studio](https://aistudio.google.com/apikey) para los scripts de los Gates 1 y 2 (carpeta `src/`)
+
+Para levantar el servicio con contenedores no hace falta nada de esta parte: sigue [Despliegue con Docker Compose (B38)](#despliegue-con-docker-compose-b38), que tiene sus propios requisitos y donde la clave es opcional.
 
 ## Instalación
 
@@ -25,7 +27,7 @@ pip install -r requirements-dev.txt   # entorno local: ejecución + pruebas
 cp .env.example .env              # Windows: Copy-Item .env.example .env
 ```
 
-Abrir `.env` y completar `GEMINI_API_KEY` con tu credencial real — es la única variable que usa el código. `.env` nunca se sube a Git (excluido en `.gitignore`); solo `.env.example` viaja en el repositorio.
+Abrir `.env` y completar `GEMINI_API_KEY` con tu credencial real: los scripts de `src/` la necesitan. `.env.example` trae además `ENTORNO`, que solo lee la API de `servicio/` y tiene valor por omisión (ver [Configuración](#configuración) del despliegue). `.env` nunca se sube a Git (excluido en `.gitignore`); solo `.env.example` viaja en el repositorio.
 
 ## Ejecutar
 
@@ -79,9 +81,20 @@ python -m pytest tests/test_gate2.py -v   # 4 no compensables
 │   ├── grafo_supervision.py   # interrupt/resume para desplegar prompts
 │   ├── matriz_riesgos.py      # 7 riesgos puntuados con supervisión
 │   └── servicio_rag.py        # Gate 2: servicio integrado punta a punta
+├── servicio/                  # M3: API FastAPI de ALINEA (sin lógica en la capa HTTP)
+│   ├── main.py                # endpoints /salud, /consultas, /lecciones/{id}
+│   ├── esquemas.py            # contrato Pydantic de entrada y salida
+│   ├── errores.py             # formato único de errores (422, 404/405, 500)
+│   ├── logica.py              # respuestas y lecciones (simuladas hasta H2)
+│   └── config.py              # configuración leída del entorno (clave y ENTORNO)
+├── interfaz/                  # M3: página con lección y chat; llama a la API por red interna
+│   ├── main.py
+│   ├── Dockerfile
+│   ├── requirements.txt
+│   └── .dockerignore
 ├── prompts/                   # banco de 5 prompts + validación de consistencia
-├── docs/                      # arquitectura, decisiones, límites, evidencias
-├── tests/                     # suite pytest (30 mocks + 4 Gate 2 con API real)
+├── docs/                      # arquitectura, decisiones, ficha, límites, evidencias
+├── tests/                     # suite pytest (49 sin red + 4 Gate 2 con API real)
 ├── vectorstore/               # índice Chroma (generado, no se versiona)
 ├── resultados_evaluacion.txt  # P 0.364 / R 1.000 (Bloque 27)
 ├── registros_latencia_costo.jsonl  # corridas instrumentadas (Bloque 28)
@@ -90,7 +103,30 @@ python -m pytest tests/test_gate2.py -v   # 4 no compensables
 ├── revision_manual.json       # veredictos de la revisión manual
 ├── resultados_metricas.json   # P/C/F1 sobre salidas reales (Bloque 16)
 ├── verificar_entorno.py       # chequeo pre-corrida del Gate 2
-├── requirements.txt
+├── rubrica_gate2.py           # rúbrica del Gate 2: promedio ponderado + autoevaluación
+├── crear_ficha.py             # B33: esqueleto de la ficha de diseño funcional
+├── verificar_ficha.py         # B33: reglas de las secciones 1 a 3 de la ficha
+├── presupuesto_alcance.py     # B33: pedido vs presupuesto de horas
+├── ficha_datos.py             # B34: lee la ficha como datos
+├── resumen_ficha.py           # B34: hechos objetivos de la ficha
+├── verificar_ficha_completa.py  # B34: coherencia de las 5 secciones + revisión
+├── verificar_fastapi.py       # B35: chequeo de entorno de FastAPI
+├── verificar_servicio.py      # B35: DOC-1/2 y criterios de aceptación contra la app
+├── datos_tema.py              # B36: único lugar con datos del tema para las pruebas
+├── casos.py                   # B36: tabla de 14 casos válidos e inválidos
+├── cliente_externo.py         # B36: corre la tabla contra el servicio en marcha
+├── registrar_pruebas.py       # B36: cobertura + ejecución + registro de pruebas
+├── Dockerfile                 # B37: imagen de la API
+├── .dockerignore              # B37: lo que no entra al contexto de construcción
+├── verificar_dockerfile.py    # B37: 7 reglas de un Dockerfile
+├── verificar_imagen.py        # B37: 6 comprobaciones contra el contenedor
+├── compose.yaml               # B38: API + interfaz
+├── buscar_secretos.py         # B38: secretos en repositorio e imagen
+├── verificar_stack.py         # B38: levanta, comprueba y apaga la composición
+├── verificar_entrega.py       # B38: comprobaciones de la entrega
+├── requirements.txt           # dependencias de la imagen de la API
+├── requirements-dev.txt       # entorno local: ejecución + pruebas
+├── README.md
 ├── .env.example
 └── .gitignore
 ```
@@ -127,9 +163,9 @@ Desde la raíz del repositorio, con el entorno virtual activo:
 | `python verificar_fastapi.py` | Chequeo de entorno U3.2 | consola | 3 |
 | `python verificar_servicio.py` | DOC-1/2 + CA-01/02/03 contra la app | consola, exit 0/1 | 3 |
 | `uvicorn servicio.main:app --reload` | Sirve la API en :8000 | `/docs` | 3 |
-| `python verificar_dockerfile.py` | 7 reglas del Dockerfile (sin construir) | consola, exit 0/1 | 3 |
+| `python verificar_dockerfile.py [Dockerfile]` | 7 reglas del Dockerfile (sin construir); DF-6 lee el `.dockerignore` de su carpeta. Interfaz: `interfaz/Dockerfile` | consola, exit 0/1 | 3 |
 | `python verificar_imagen.py` alinea/api:0.1 | 6 checks contra contenedor real | consola, exit 0/1 | 3 |
-| `python buscar_secretos.py [imagen]` | 5 checks de secretos en repo e imagen | consola, exit 0/1 | 3 |
+| `python buscar_secretos.py [imagen]` | 5 checks de secretos en repo e imagen (ej. alinea/api:0.1) | consola, exit 0/1 | 3 |
 | `docker compose up -d --build` | Levanta API + interfaz | contenedores healthy | 3 |
 | `python verificar_stack.py` | 7 checks del stack + apaga limpio | consola, exit 0/1 | 3 |
 | `python verificar_entrega.py` | 7 checks de entrega B38 | consola, exit 0/1 | 3 |
@@ -221,6 +257,8 @@ Módulo 3 en curso (U3.3 compose) → Gate 3.
 
 ## Despliegue con Docker Compose (B38)
 
+Las seis secciones que siguen, de Requisitos a Problemas frecuentes, son el procedimiento completo para levantar la API y la interfaz con contenedores. Son independientes de la instalación local del principio: no necesitas la clave ni el entorno virtual para desplegar.
+
 ## Requisitos
 
 - Docker con Compose. Comprueba con `docker compose version`.
@@ -251,7 +289,8 @@ Cuando termine, la solución queda en estas direcciones:
 
 1. `docker compose ps` debe mostrar `api` e `interfaz` en `healthy`.
 2. Abre http://127.0.0.1:8080 , pide la lección chunking y pregunta qué tamaño de chunk usar: debe aparecer una respuesta con la fuente chunking.md.
-3. Opcional: `python verificar_stack.py` ejecuta siete comprobaciones y termina con "7 de 7 comprobaciones cumplidas".
+3. Opcional: `python verificar_stack.py` levanta la composición, ejecuta siete comprobaciones y termina con "7 de 7 comprobaciones cumplidas". Al final la apaga (`docker compose down`): si después quieres seguir usando la interfaz, vuelve a ejecutar `docker compose up -d --build`.
+4. Opcional: `python buscar_secretos.py alinea/api:0.1` revisa el repositorio y la imagen de la API, y termina con "5 de 5 comprobaciones cumplidas". Para la interfaz, usa `alinea/interfaz:0.1`. Sin argumento no revisa ninguna imagen: SEC-5 dice "sin imagen indicada: no se reviso".
 
 ## Cómo detener
 

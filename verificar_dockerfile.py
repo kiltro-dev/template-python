@@ -1,5 +1,14 @@
-"""Comprueba las 7 reglas del Dockerfile sin construirlo."""
+"""Comprueba las 7 reglas del Dockerfile sin construirlo.
 
+Uso: python verificar_dockerfile.py [Dockerfile] [contexto]
+
+DF-6 revisa el .dockerignore del contexto de construcción, que es el que
+Docker aplica: por omisión la carpeta del Dockerfile, como en compose.yaml
+(build: . para la API, build: ./interfaz para la interfaz). Si la imagen se
+construye con otro contexto, pásalo como segundo argumento.
+"""
+
+import os
 import re
 import sys
 
@@ -88,15 +97,16 @@ def sin_secretos(ins):
     return True, "ningun ENV ni ARG con nombre de secreto"
 
 
-def ignora_lo_sensible(_):
-    texto = leer(".dockerignore")
+def ignora_lo_sensible(contexto):
+    ruta = os.path.normpath(os.path.join(contexto, ".dockerignore"))
+    texto = leer(ruta)
     if texto is None:
-        return False, "no existe .dockerignore"
+        return False, f"no existe {ruta}"
     lineas = {ln.strip() for ln in texto.splitlines()}
     faltan = [e for e in IGNORAR_MINIMO if e not in lineas]
     if faltan:
-        return False, f"el .dockerignore no excluye {faltan}"
-    return True, "excluye .env, .git y .venv"
+        return False, f"{ruta} no excluye {faltan}"
+    return True, f"{ruta} excluye .env, .git y .venv"
 
 
 def con_salud(ins):
@@ -104,33 +114,43 @@ def con_salud(ins):
     return ok, "HEALTHCHECK declarado" if ok else "falta HEALTHCHECK"
 
 
-COMPROBACIONES = [
-    ("DF-1", "imagen base con version fija", base_fija),
-    ("DF-2", "dependencias antes del codigo", dependencias_antes),
-    ("DF-3", "el servicio escucha hacia afuera", escucha_afuera),
-    ("DF-4", "usuario sin privilegios", usuario_comun),
-    ("DF-5", "sin secretos en la imagen", sin_secretos),
-    ("DF-6", ".dockerignore con lo sensible", ignora_lo_sensible),
-    ("DF-7", "comprobacion de salud", con_salud),
-]
+def comprobaciones(contexto):
+    """Las 7 reglas; DF-6 mira el .dockerignore de `contexto`."""
+    return [
+        ("DF-1", "imagen base con version fija", base_fija),
+        ("DF-2", "dependencias antes del codigo", dependencias_antes),
+        ("DF-3", "el servicio escucha hacia afuera", escucha_afuera),
+        ("DF-4", "usuario sin privilegios", usuario_comun),
+        ("DF-5", "sin secretos en la imagen", sin_secretos),
+        (
+            "DF-6",
+            ".dockerignore con lo sensible",
+            lambda _ins: ignora_lo_sensible(contexto),
+        ),
+        ("DF-7", "comprobacion de salud", con_salud),
+    ]
 
 
-def ejecutar(ruta):
+def ejecutar(ruta, contexto=None):
     texto = leer(ruta)
     if texto is None:
         print(f"No se encontro {ruta}.")
         return False
+    if contexto is None:
+        contexto = os.path.dirname(ruta) or "."
     ins = instrucciones(texto)
+    reglas = comprobaciones(contexto)
     cumplidas = 0
-    for id_, descripcion, prueba in COMPROBACIONES:
+    for id_, descripcion, prueba in reglas:
         ok, evidencia = prueba(ins)
         estado = "PASA " if ok else "FALLA"
         print(f"{estado} {id_} {descripcion} -> {evidencia}")
         cumplidas += 1 if ok else 0
-    print(f"\n{cumplidas} de {len(COMPROBACIONES)} reglas cumplidas")
-    return cumplidas == len(COMPROBACIONES)
+    print(f"\n{cumplidas} de {len(reglas)} reglas cumplidas")
+    return cumplidas == len(reglas)
 
 
 if __name__ == "__main__":
     ruta = sys.argv[1] if len(sys.argv) > 1 else "Dockerfile"
-    sys.exit(0 if ejecutar(ruta) else 1)
+    contexto = sys.argv[2] if len(sys.argv) > 2 else None
+    sys.exit(0 if ejecutar(ruta, contexto) else 1)
