@@ -36,3 +36,10 @@ def test_fragmentos_trae_el_fragmento_de_chunking():
     assert [f["texto"] for f in fragmentos] == [
         "Usa chunks de 200 caracteres con solapamiento de 30."
     ]
+
+
+def test_trozos_trae_el_fragmento_de_chunking():
+    fragmentos = recuperar("¿En trozos de qué tamaño divido el texto?")
+    assert [f["texto"] for f in fragmentos] == [
+        "Usa chunks de 200 caracteres con solapamiento de 30."
+    ]

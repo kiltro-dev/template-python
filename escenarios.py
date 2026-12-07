@@ -108,4 +108,22 @@ ESCENARIOS = [
         "estado": 422,
         "contiene": ["at most 500 characters"],
     },
+    {
+        "id": "E-13",
+        "categoria": "control",
+        "descripcion": "chunking y embeddings, redactado de otra forma",
+        "pregunta": "Explícame el chunking y los embeddings",
+        "estado": 200,
+        "contiene": ["200 caracteres", "vectores"],
+        "fuentes": ["chunking.md", "embeddings.md"],
+    },
+    {
+        "id": "E-14",
+        "categoria": "control",
+        "descripcion": "trozos de texto",
+        "pregunta": "¿En trozos de qué tamaño divido el texto?",
+        "estado": 200,
+        "contiene": ["200 caracteres"],
+        "fuentes": ["chunking.md"],
+    },
 ]

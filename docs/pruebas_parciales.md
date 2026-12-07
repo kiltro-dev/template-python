@@ -33,7 +33,7 @@ python verificar_defectos.py servicio/logica.py 'LECCIONES.get(leccion_id)' 'LEC
 
 | Componente | Pruebas que fallaron con el defecto |
 |---|---|
-| recuperar | 4: chunking, embeddings, fragmentos y el contrato |
+| recuperar | 5: chunking, embeddings, fragmentos, trozos y el contrato |
 | construir_prompt | 2: pregunta y contexto, varios fragmentos por línea |
 | generar | 2: responde con el contexto, y el contrato |
 | empaquetar | 1: no repite fuentes |
