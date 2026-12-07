@@ -26,6 +26,8 @@ MANUAL = [
 
 SIN_INFORMACION = "No encuentro esa información en el material."
 
+INSTRUCCION = "Responde usando todo el contexto. Si no alcanza, dilo."
+
 
 def recuperar(pregunta):
     """Devuelve los fragmentos del material que sirven a la pregunta."""
@@ -41,22 +43,27 @@ def construir_prompt(pregunta, fragmentos):
     """Arma el texto que se le entrega al modelo."""
     contexto = "\n".join(f"- {f['texto']}" for f in fragmentos)
     return (
-        "Responde solo con el contexto. Si no alcanza, dilo.\n"
+        f"{INSTRUCCION}\n"
         f"Contexto:\n{contexto}\n"
         f"Pregunta: {pregunta}"
     )
 
 
 class ModeloSimulado:
-    """Hace de modelo sin red ni clave: usa la primera línea del contexto."""
+    """Modelo sin red ni clave: usa la primera línea, o todas
+    si la instrucción pide "todo el contexto"."""
 
     def generar(self, prompt):
-        _, _, resto = prompt.partition("Contexto:\n")
+        instruccion, _, resto = prompt.partition("Contexto:\n")
         contexto, _, _ = resto.partition("\nPregunta:")
         lineas = [
             ln[2:] for ln in contexto.splitlines() if ln[:2] == "- "
         ]
-        return lineas[0] if lineas else SIN_INFORMACION
+        if not lineas:
+            return SIN_INFORMACION
+        if "todo el contexto" in instruccion:
+            return " ".join(lineas)
+        return lineas[0]
 
 
 def empaquetar(texto, fragmentos):

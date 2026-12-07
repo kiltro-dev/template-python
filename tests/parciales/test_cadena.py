@@ -33,3 +33,9 @@ def test_cadena_completa_con_el_modelo_simulado():
     texto, fuentes = ejecutar("¿Qué tamaño de chunk usar?")
     assert texto == "Usa chunks de 200 caracteres con solapamiento de 30."
     assert fuentes == ["chunking.md"]
+
+
+def test_una_pregunta_compuesta_recibe_las_dos_respuestas():
+    texto, fuentes = ejecutar("¿Qué tamaño de chunk uso y qué es un embedding?")
+    assert "200 caracteres" in texto
+    assert "vectores" in texto

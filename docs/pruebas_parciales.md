@@ -25,7 +25,7 @@ temporal, así que el código no se modifica:
 ```
 python verificar_defectos.py servicio/cadena.py '"texto": e[' '"contenido": e[' tests/parciales/test_recuperar.py
 python verificar_defectos.py servicio/cadena.py '{contexto}' '' tests/parciales/test_prompt.py
-python verificar_defectos.py servicio/cadena.py 'return lineas[0] if lineas else SIN_INFORMACION' 'return {"respuesta": lineas[0]} if lineas else SIN_INFORMACION' tests/parciales/test_modelo.py
+python verificar_defectos.py servicio/cadena.py 'return lineas[0]' 'return {"respuesta": lineas[0]}' tests/parciales/test_modelo.py
 python verificar_defectos.py servicio/cadena.py 'if fragmento["fuente"] not in fuentes:' 'if True:' tests/parciales/test_empaquetar.py
 python verificar_defectos.py servicio/config.py 'if not clave:' 'if False:' tests/parciales/test_config.py
 python verificar_defectos.py servicio/logica.py 'LECCIONES.get(leccion_id)' 'LECCIONES.get(leccion_id.lower())' tests/parciales/test_lecciones.py
@@ -33,7 +33,7 @@ python verificar_defectos.py servicio/logica.py 'LECCIONES.get(leccion_id)' 'LEC
 
 | Componente | Pruebas que fallaron con el defecto |
 |---|---|
-| recuperar | 3: chunking, embeddings y el contrato |
+| recuperar | 4: chunking, embeddings, fragmentos y el contrato |
 | construir_prompt | 2: pregunta y contexto, varios fragmentos por línea |
 | generar | 2: responde con el contexto, y el contrato |
 | empaquetar | 1: no repite fuentes |
