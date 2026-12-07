@@ -96,9 +96,9 @@ python -m pytest tests/test_gate2.py -v   # 4 no compensables
 │   ├── requirements.txt
 │   └── .dockerignore
 ├── prompts/                   # banco de 5 prompts + validación de consistencia
-├── docs/                      # arquitectura, decisiones, ficha, límites, evidencias
-├── tests/                     # suite pytest (85 sin red + 4 Gate 2 con API real)
-│   └── parciales/             # B39: 36 pruebas por componente, sin red, clave ni Docker
+├── docs/                      # arquitectura, decisiones, ficha, límites, evidencias, bitácora de ajustes
+├── tests/                     # suite pytest (89 sin red + 4 Gate 2 con API real)
+│   └── parciales/             # B39-B40: 40 pruebas por componente, sin red, clave ni Docker
 ├── vectorstore/               # índice Chroma (generado, no se versiona)
 ├── resultados_evaluacion.txt  # P 0.364 / R 1.000 (Bloque 27)
 ├── registros_latencia_costo.jsonl  # corridas instrumentadas (Bloque 28)
@@ -131,6 +131,9 @@ python -m pytest tests/test_gate2.py -v   # 4 no compensables
 ├── diagnostico.py             # B39: ejecuta la cadena paso a paso y muestra cada salida
 ├── verificar_defectos.py      # B39: mete un defecto en una copia y dice si una prueba lo ve
 ├── verificar_parciales.py     # B39: 5 reglas del plan de pruebas parciales
+├── escenarios.py              # B40: 14 escenarios de extremo a extremo (7 categorías)
+├── ejecutar_escenarios.py     # B40: los corre por la interfaz (o la API) y compara
+├── verificar_ejecucion.py     # B40: 5 comprobaciones EJE de la ejecución y la bitácora
 ├── requirements.txt           # dependencias de la imagen de la API
 ├── requirements-dev.txt       # entorno local: ejecución + pruebas
 ├── README.md
@@ -161,8 +164,8 @@ Desde la raíz del repositorio, con el entorno virtual activo:
 | `python src/matriz_riesgos.py` | 7 riesgos puntuados | consola | 2 |
 | `python verificar_entorno.py` | Chequeo pre-corrida Gate 2 | consola, exit 0/1 | 2 |
 | `python src/servicio_rag.py` | Servicio integrado + supervisión | consola | 2 |
-| `python -m pytest tests/ -v` | Suite: 85 sin red + 4 Gate 2 (API real, carga `.env`) | consola | 1–3 |
-| `python -m pytest tests/parciales -q` | 36 pruebas por componente (sin red, clave ni Docker) | consola | 3 |
+| `python -m pytest tests/ -v` | Suite: 89 sin red + 4 Gate 2 (API real, carga `.env`) | consola | 1–3 |
+| `python -m pytest tests/parciales -q` | 40 pruebas por componente (sin red, clave ni Docker) | consola | 3 |
 | `python crear_ficha.py` | Genera esqueleto de la ficha (no sobrescribe) | `docs/ficha_diseno_funcional.md` | 3 |
 | `python verificar_ficha.py` | Reglas de ficha 1–3 | consola, exit 0/1 | 3 |
 | `python presupuesto_alcance.py` | Pedido vs presupuesto con tu lista | consola | 3 |
@@ -180,6 +183,8 @@ Desde la raíz del repositorio, con el entorno virtual activo:
 | `python diagnostico.py [pregunta]` | La cadena paso a paso: forma de cada salida o el paso que falla | consola, exit 0/1 | 3 |
 | `python verificar_defectos.py ARCHIVO "ACTUAL" "NUEVO" PRUEBA` | Defecto en una copia: DETECTADO / NO DETECTADO (comandos en `docs/pruebas_parciales.md`) | consola, exit 0/1/2 | 3 |
 | `python verificar_parciales.py` | 5 reglas PAR del plan de pruebas parciales | consola, exit 0/1 | 3 |
+| `python ejecutar_escenarios.py [--destino interfaz\|api] [--dos-veces]` | 14 escenarios de extremo a extremo contra la composición en marcha | consola, exit 0/1 | 3 |
+| `python verificar_ejecucion.py` | 5 comprobaciones EJE: escenarios, bitácora, código igual al de los contenedores, cumplimiento y repetición | consola, exit 0/1 | 3 |
 
 ## El módulo (`src/consumir_gemini.py`)
 
@@ -264,7 +269,7 @@ No compensables: `tests/test_gate2.py` (4 tests contra servicio y grafo reales) 
 
 ## Qué sigue
 
-Módulo 3 en curso: U3.4 integración (B39 pruebas parciales hecho; sigue B40 ejecución end-to-end) → Gate 3.
+Módulo 3 en curso: U3.4 integración (B39 pruebas parciales y B40 ejecución de extremo a extremo hechos; sigue B41 registro de una ejecución completa documentada) → Gate 3.
 
 ## Despliegue con Docker Compose (B38)
 
