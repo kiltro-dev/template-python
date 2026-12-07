@@ -29,3 +29,10 @@ def test_contrato_cada_fragmento_tiene_fuente_y_texto():
         for fragmento in recuperar(pregunta):
             assert set(fragmento) == {"fuente", "texto"}
             assert all(isinstance(v, str) for v in fragmento.values())
+
+
+def test_fragmentos_trae_el_fragmento_de_chunking():
+    fragmentos = recuperar("¿De qué tamaño corto los fragmentos?")
+    assert [f["texto"] for f in fragmentos] == [
+        "Usa chunks de 200 caracteres con solapamiento de 30."
+    ]

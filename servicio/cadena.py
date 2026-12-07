@@ -14,7 +14,7 @@ from servicio.contratos import Fragmento, exigir
 MANUAL = [
     {
         "fuente": "chunking.md",
-        "palabras": ("chunk",),
+        "palabras": ("chunk", "fragment"),
         "texto": "Usa chunks de 200 caracteres con solapamiento de 30.",
     },
     {
