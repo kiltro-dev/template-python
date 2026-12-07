@@ -136,6 +136,7 @@ python -m pytest tests/test_gate2.py -v   # 4 no compensables
 ├── ejecutar_escenarios.py     # B40: los corre por la interfaz (o la API) y compara
 ├── verificar_ejecucion.py     # B40: 5 comprobaciones EJE de la ejecución y la bitácora
 ├── registrar_ejecucion.py     # B41: escribe la zona automática de docs/registro_ejecucion.md
+├── verificar_registro.py      # B41: 6 comprobaciones REG del registro (sin levantar la solución)
 ├── requirements.txt           # dependencias de la imagen de la API
 ├── requirements-dev.txt       # entorno local: ejecución + pruebas
 ├── README.md
@@ -188,6 +189,7 @@ Desde la raíz del repositorio, con el entorno virtual activo:
 | `python ejecutar_escenarios.py [--destino interfaz\|api] [--dos-veces]` | 14 escenarios de extremo a extremo contra la composición en marcha | consola, exit 0/1 | 3 |
 | `python verificar_ejecucion.py` | 5 comprobaciones EJE: escenarios, bitácora, código igual al de los contenedores, cumplimiento y repetición | consola, exit 0/1 | 3 |
 | `python registrar_ejecucion.py` | Corre escenarios y pruebas con la composición en marcha; pregunta a `/salud` qué modelo atiende | `docs/registro_ejecucion.md` (solo la zona automática) | 3 |
+| `python verificar_registro.py` | 6 comprobaciones REG: estructura, secciones manuales, commit vigente, cifras, respaldo declarado y sin secretos | consola, exit 0/1 | 3 |
 
 ## El módulo (`src/consumir_gemini.py`)
 
@@ -272,7 +274,7 @@ No compensables: `tests/test_gate2.py` (4 tests contra servicio y grafo reales) 
 
 ## Qué sigue
 
-Módulo 3 en curso: U3.4 integración (B39 pruebas parciales, B40 ejecución de extremo a extremo y B41 generador del registro y respaldo del modelo hechos; sigue B41 verificador y registro final de la ejecución completa) → Gate 3.
+Módulo 3 en curso: U3.4 integración cerrada (B39 pruebas parciales, B40 ejecución de extremo a extremo y B41 registro verificado de la ejecución completa, con el respaldo del modelo declarado); sigue B42 casos válidos, inválidos y de borde → Gate 3.
 
 ## Despliegue con Docker Compose (B38)
 

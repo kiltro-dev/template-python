@@ -36,6 +36,12 @@ ASIGNACION = re.compile(
 ASIGNACION_PY = re.compile(
     r"(?m)^\s*[A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD)[A-Z0-9_]*\s*=\s*['\"](.+?)['\"]"
 )
+# Para documentos que se comparten (el registro de ejecucion): ahi el
+# valor queda dentro de una fila de tabla o de una frase, no al comienzo
+# de la linea como en un .env, y ASIGNACION no lo ve.
+ASIGNACION_EN_LINEA = re.compile(
+    r"[A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD)[A-Z0-9_]*[ \t]*=[ \t]*\S"
+)
 IMAGEN_BASE = "python:3.12-slim"
 IGNORAR_DIRS = {
     ".git", ".venv", "venv", ".venv-viejo", "__pycache__", "node_modules",

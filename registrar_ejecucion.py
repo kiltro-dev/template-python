@@ -14,6 +14,9 @@ el caso que la leccion dice que el script rechaza:
 - Busca NOMBRE_KEY=valor en cualquier parte de una linea. ASIGNACION
   solo lo reconoce al comienzo, y en el registro el valor queda dentro
   de una fila de tabla o de una frase.
+- Cuenta como fallas los errores de pytest. La leccion solo cuenta
+  "failed": un archivo de pruebas que no se puede importar daba
+  "0 pasan, 0 fallan", y un error en una fixture quedaba oculto.
 """
 
 import datetime
@@ -27,7 +30,7 @@ from pathlib import Path
 import httpx2
 
 import ejecutar_escenarios as ee
-from buscar_secretos import ASIGNACION, CLAVE_GOOGLE
+from buscar_secretos import ASIGNACION, ASIGNACION_EN_LINEA, CLAVE_GOOGLE
 from escenarios import ESCENARIOS
 
 REGISTRO = Path("docs/registro_ejecucion.md")
@@ -54,10 +57,6 @@ DETALLE_MODELO = {
     "real": "modelo real de Gemini",
     "ninguno": "ningun modelo disponible",
 }
-
-ASIGNACION_EN_LINEA = re.compile(
-    r"[A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD)[A-Z0-9_]*[ \t]*=[ \t]*\S"
-)
 
 PARTE_MANUAL = """## Qué se observó
 
@@ -118,9 +117,10 @@ def pruebas():
     _, texto = comando(sys.executable, "-m", "pytest", "-q")
     pasan = re.search(r"(\d+) passed", texto)
     fallan = re.search(r"(\d+) failed", texto)
+    errores = re.search(r"(\d+) errors?\b", texto)
     return (
         int(pasan.group(1)) if pasan else 0,
-        int(fallan.group(1)) if fallan else 0,
+        sum(int(m.group(1)) for m in (fallan, errores) if m),
     )
 
 
