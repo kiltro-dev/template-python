@@ -1,10 +1,11 @@
 """Funcionalidad del servicio, sin nada de HTTP.
 
-Las consultas las resuelve la cadena de `servicio/cadena.py` (Bloque 39);
-aquí quedan la delegación y las lecciones, simuladas por ahora (H1).
+Las consultas las resuelve la cadena de `servicio/cadena.py` (Bloque 39)
+con el modelo que elige `servicio/respaldo.py` (Bloque 41); aquí quedan
+la delegación y las lecciones, simuladas por ahora (H1).
 """
 
-from servicio import cadena
+from servicio import cadena, respaldo
 
 LECCIONES = {
     "chunking": {
@@ -28,7 +29,7 @@ LECCIONES = {
 
 def responder(pregunta):
     """Devuelve (texto, [fuentes]) para una pregunta en lenguaje natural."""
-    return cadena.ejecutar(pregunta)
+    return cadena.ejecutar(pregunta, respaldo.elegir_modelo())
 
 
 def obtener_leccion(leccion_id):

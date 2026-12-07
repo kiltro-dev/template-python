@@ -83,22 +83,23 @@ python -m pytest tests/test_gate2.py -v   # 4 no compensables
 │   └── servicio_rag.py        # Gate 2: servicio integrado punta a punta
 ├── servicio/                  # M3: API FastAPI de ALINEA (sin lógica en la capa HTTP)
 │   ├── __init__.py
-│   ├── main.py                # endpoints /salud, /consultas, /lecciones/{id}
+│   ├── main.py                # endpoints /salud (dice qué modelo atiende), /consultas, /lecciones/{id}
 │   ├── esquemas.py            # contrato Pydantic de entrada y salida
-│   ├── errores.py             # formato único de errores (422, 404/405, 500)
+│   ├── errores.py             # formato único de errores (422, 404/405, 503, 500)
 │   ├── logica.py              # delega las consultas en la cadena; lecciones simuladas (H1)
 │   ├── cadena.py              # B39: recuperar → construir_prompt → generar → empaquetar
 │   ├── contratos.py           # B39: guardias de contrato entre componentes (Pydantic)
-│   └── config.py              # configuración leída del entorno (clave y ENTORNO)
+│   ├── respaldo.py            # B41: elige el modelo; respaldo solo con PERMITIR_RESPALDO=1
+│   └── config.py              # configuración leída del entorno (clave, ENTORNO, MODELO, PERMITIR_RESPALDO)
 ├── interfaz/                  # M3: página con lección y chat; llama a la API por red interna
 │   ├── main.py
 │   ├── Dockerfile
 │   ├── requirements.txt
 │   └── .dockerignore
 ├── prompts/                   # banco de 5 prompts + validación de consistencia
-├── docs/                      # arquitectura, decisiones, ficha, límites, evidencias, bitácora de ajustes
-├── tests/                     # suite pytest (89 sin red + 4 Gate 2 con API real)
-│   └── parciales/             # B39-B40: 40 pruebas por componente, sin red, clave ni Docker
+├── docs/                      # arquitectura, decisiones, ficha, límites, evidencias, bitácora de ajustes, registro de ejecución, respaldos
+├── tests/                     # suite pytest (105 sin red y 3 omitidas + 4 Gate 2 con API real)
+│   └── parciales/             # B39-B41: 56 pruebas por componente y 3 omitidas (modelo real), sin red, clave ni Docker
 ├── vectorstore/               # índice Chroma (generado, no se versiona)
 ├── resultados_evaluacion.txt  # P 0.364 / R 1.000 (Bloque 27)
 ├── registros_latencia_costo.jsonl  # corridas instrumentadas (Bloque 28)
@@ -134,6 +135,7 @@ python -m pytest tests/test_gate2.py -v   # 4 no compensables
 ├── escenarios.py              # B40: 14 escenarios de extremo a extremo (7 categorías)
 ├── ejecutar_escenarios.py     # B40: los corre por la interfaz (o la API) y compara
 ├── verificar_ejecucion.py     # B40: 5 comprobaciones EJE de la ejecución y la bitácora
+├── registrar_ejecucion.py     # B41: escribe la zona automática de docs/registro_ejecucion.md
 ├── requirements.txt           # dependencias de la imagen de la API
 ├── requirements-dev.txt       # entorno local: ejecución + pruebas
 ├── README.md
@@ -164,8 +166,8 @@ Desde la raíz del repositorio, con el entorno virtual activo:
 | `python src/matriz_riesgos.py` | 7 riesgos puntuados | consola | 2 |
 | `python verificar_entorno.py` | Chequeo pre-corrida Gate 2 | consola, exit 0/1 | 2 |
 | `python src/servicio_rag.py` | Servicio integrado + supervisión | consola | 2 |
-| `python -m pytest tests/ -v` | Suite: 89 sin red + 4 Gate 2 (API real, carga `.env`) | consola | 1–3 |
-| `python -m pytest tests/parciales -q` | 40 pruebas por componente (sin red, clave ni Docker) | consola | 3 |
+| `python -m pytest tests/ -v` | Suite: 105 sin red y 3 omitidas (modelo real) + 4 Gate 2 (API real, carga `.env`) | consola | 1–3 |
+| `python -m pytest tests/parciales -q` | 56 pruebas por componente y 3 omitidas: el contrato del modelo real, hasta integrarlo (sin red, clave ni Docker) | consola | 3 |
 | `python crear_ficha.py` | Genera esqueleto de la ficha (no sobrescribe) | `docs/ficha_diseno_funcional.md` | 3 |
 | `python verificar_ficha.py` | Reglas de ficha 1–3 | consola, exit 0/1 | 3 |
 | `python presupuesto_alcance.py` | Pedido vs presupuesto con tu lista | consola | 3 |
@@ -175,8 +177,8 @@ Desde la raíz del repositorio, con el entorno virtual activo:
 | `python verificar_servicio.py` | DOC-1/2 + CA-01/02/03 contra la app | consola, exit 0/1 | 3 |
 | `uvicorn servicio.main:app --reload` | Sirve la API en :8000 | `/docs` | 3 |
 | `python verificar_dockerfile.py [Dockerfile]` | 7 reglas del Dockerfile (sin construir); DF-6 lee el `.dockerignore` de su carpeta. Interfaz: `interfaz/Dockerfile` | consola, exit 0/1 | 3 |
-| `python verificar_imagen.py alinea/api:0.1` | 6 checks contra contenedor real | consola, exit 0/1 | 3 |
-| `python buscar_secretos.py [imagen]` | 5 checks de secretos en repo e imagen (ej. alinea/api:0.1) | consola, exit 0/1 | 3 |
+| `python verificar_imagen.py alinea/api:0.2` | 6 checks contra contenedor real | consola, exit 0/1 | 3 |
+| `python buscar_secretos.py [imagen]` | 5 checks de secretos en repo e imagen (ej. alinea/api:0.2) | consola, exit 0/1 | 3 |
 | `docker compose up -d --build` | Levanta API + interfaz | contenedores healthy | 3 |
 | `python verificar_stack.py` | 7 checks del stack + apaga limpio | consola, exit 0/1 | 3 |
 | `python verificar_entrega.py` | 7 checks de entrega B38 | consola, exit 0/1 | 3 |
@@ -185,6 +187,7 @@ Desde la raíz del repositorio, con el entorno virtual activo:
 | `python verificar_parciales.py` | 5 reglas PAR del plan de pruebas parciales | consola, exit 0/1 | 3 |
 | `python ejecutar_escenarios.py [--destino interfaz\|api] [--dos-veces]` | 14 escenarios de extremo a extremo contra la composición en marcha | consola, exit 0/1 | 3 |
 | `python verificar_ejecucion.py` | 5 comprobaciones EJE: escenarios, bitácora, código igual al de los contenedores, cumplimiento y repetición | consola, exit 0/1 | 3 |
+| `python registrar_ejecucion.py` | Corre escenarios y pruebas con la composición en marcha; pregunta a `/salud` qué modelo atiende | `docs/registro_ejecucion.md` (solo la zona automática) | 3 |
 
 ## El módulo (`src/consumir_gemini.py`)
 
@@ -269,7 +272,7 @@ No compensables: `tests/test_gate2.py` (4 tests contra servicio y grafo reales) 
 
 ## Qué sigue
 
-Módulo 3 en curso: U3.4 integración (B39 pruebas parciales y B40 ejecución de extremo a extremo hechos; sigue B41 registro de una ejecución completa documentada) → Gate 3.
+Módulo 3 en curso: U3.4 integración (B39 pruebas parciales, B40 ejecución de extremo a extremo y B41 generador del registro y respaldo del modelo hechos; sigue B41 verificador y registro final de la ejecución completa) → Gate 3.
 
 ## Despliegue con Docker Compose (B38)
 
@@ -289,6 +292,8 @@ Las seis secciones que siguen, de Requisitos a Problemas frecuentes, son el proc
 2. Completa los valores en `.env`. El archivo `.env` no se sube a git.
 - `GEMINI_API_KEY` (secreto): clave de la API de Gemini. Puede quedar vacía: el servicio arranca y `/salud` dice "sin clave".
 - `ENTORNO` (configuración): `desarrollo` o `produccion`. Por omisión, `desarrollo`.
+- `MODELO` (configuración): `simulado` o `real`. Por omisión, `simulado`. El cliente real aún no está integrado: con `real`, la API responde 503.
+- `PERMITIR_RESPALDO` (configuración): `1` deja que el respaldo atienda cuando el modelo real no está disponible. Por omisión, `0`. Ver [docs/respaldos.md](docs/respaldos.md).
 
 ## Cómo arrancar
 
@@ -306,7 +311,7 @@ Cuando termine, la solución queda en estas direcciones:
 1. `docker compose ps` debe mostrar `api` e `interfaz` en `healthy`.
 2. Abre http://127.0.0.1:8080 , pide la lección chunking y pregunta qué tamaño de chunk usar: debe aparecer una respuesta con la fuente chunking.md.
 3. Opcional: `python verificar_stack.py` levanta la composición, ejecuta siete comprobaciones y termina con "7 de 7 comprobaciones cumplidas". Al final la apaga (`docker compose down`): si después quieres seguir usando la interfaz, vuelve a ejecutar `docker compose up -d --build`.
-4. Opcional: `python buscar_secretos.py alinea/api:0.1` revisa el repositorio y la imagen de la API, y termina con "5 de 5 comprobaciones cumplidas". Para la interfaz, usa `alinea/interfaz:0.1`. Sin argumento no revisa ninguna imagen: SEC-5 dice "sin imagen indicada: no se reviso".
+4. Opcional: `python buscar_secretos.py alinea/api:0.2` revisa el repositorio y la imagen de la API, y termina con "5 de 5 comprobaciones cumplidas". Para la interfaz, usa `alinea/interfaz:0.1`. Sin argumento no revisa ninguna imagen: SEC-5 dice "sin imagen indicada: no se reviso".
 
 ## Cómo detener
 
@@ -318,4 +323,5 @@ docker compose down
 
 - **Bind for 0.0.0.0:8000 failed: port is already allocated.** Otro programa usa el puerto. Detenlo o cambia el número de la izquierda en `ports` de `compose.yaml`.
 - **`/salud` dice "sin clave".** Es normal si no definiste GEMINI_API_KEY en `.env`. Si la definiste, recrea los contenedores con `docker compose up -d`.
+- **La API queda `unhealthy` y `/salud` responde 503 con `"modelo_activo": "ninguno"`.** Pediste `MODELO=real` sin `PERMITIR_RESPALDO=1` y el modelo real no está disponible: el motivo viene en `/salud`. Vuelve al modo normal con `docker compose up -d --wait`, sin esas variables.
 - **La interfaz responde 502.** La API no está disponible: mira `docker compose logs api`.

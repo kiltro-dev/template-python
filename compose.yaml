@@ -2,10 +2,12 @@ name: alinea
 services:
   api:
     build: .
-    image: alinea/api:0.1
+    image: alinea/api:0.2
     environment:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       ENTORNO: ${ENTORNO:-desarrollo}
+      MODELO: ${MODELO:-simulado}
+      PERMITIR_RESPALDO: ${PERMITIR_RESPALDO:-0}
     ports:
       - "8000:8000"
   interfaz:

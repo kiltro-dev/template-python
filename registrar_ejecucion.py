@@ -5,6 +5,15 @@ Uso:
 
 Escribe solo la zona automatica (entre AUTO:INICIO y AUTO:FIN).
 Lo que escribas fuera de esa zona se conserva.
+
+Dos correcciones a la version de la leccion, ambas comprobadas con
+el caso que la leccion dice que el script rechaza:
+- Exige que respondan la interfaz y la API. La leccion solo consulta
+  la interfaz, que responde /salud aunque la API este detenida, y
+  escribia un registro con 0 de 14.
+- Busca NOMBRE_KEY=valor en cualquier parte de una linea. ASIGNACION
+  solo lo reconoce al comienzo, y en el registro el valor queda dentro
+  de una fila de tabla o de una frase.
 """
 
 import datetime
@@ -27,6 +36,7 @@ INICIO = "<!-- AUTO:INICIO -->"
 FIN = "<!-- AUTO:FIN -->"
 
 # Lo declaras tu. Cada pieza es "real" o "simulado" (o "respaldo").
+# El modelo no va aqui: lo informa la API en /salud (modelo_activo).
 COMPONENTES = [
     (
         "Interfaz web",
@@ -35,9 +45,19 @@ COMPONENTES = [
     ),
     ("API", "real", "contenedor alinea/api"),
     ("Recuperación", "simulado", "manual en memoria (cadena.py)"),
-    ("Modelo", "simulado", "ModeloSimulado, sin red ni clave"),
     ("Lecciones", "simulado", "LECCIONES en logica.py"),
 ]
+
+DETALLE_MODELO = {
+    "simulado": "ModeloSimulado, sin red ni clave",
+    "respaldo": "ModeloRespaldo, porque el modelo real no esta listo",
+    "real": "modelo real de Gemini",
+    "ninguno": "ningun modelo disponible",
+}
+
+ASIGNACION_EN_LINEA = re.compile(
+    r"[A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD)[A-Z0-9_]*[ \t]*=[ \t]*\S"
+)
 
 PARTE_MANUAL = """## Qué se observó
 
@@ -83,6 +103,17 @@ def imagenes():
     )
 
 
+def modelo_activo():
+    """Pregunta a la API que modelo atiende: no lo declara el script."""
+    try:
+        datos = httpx2.get(
+            ee.DESTINOS["api"] + "/salud", timeout=5
+        ).json()
+    except (httpx2.HTTPError, ValueError):
+        return "desconocido"
+    return datos.get("modelo_activo", "desconocido")
+
+
 def pruebas():
     _, texto = comando(sys.executable, "-m", "pytest", "-q")
     pasan = re.search(r"(\d+) passed", texto)
@@ -126,7 +157,10 @@ def zona_automatica():
         "| Componente | Modo | Detalle |",
         "|---|---|---|",
     ]
-    lineas += [f"| {c} | {m} | {d} |" for c, m, d in COMPONENTES]
+    modelo = modelo_activo()
+    detalle = DETALLE_MODELO.get(modelo, "no se pudo consultar")
+    filas = COMPONENTES + [("Modelo", modelo, detalle)]
+    lineas += [f"| {c} | {m} | {d} |" for c, m, d in filas]
     lineas += [
         "",
         "## Resultados",
@@ -152,7 +186,9 @@ def zona_automatica():
 
 def con_forma_de_secreto(texto):
     return bool(
-        CLAVE_GOOGLE.search(texto) or ASIGNACION.search(texto)
+        CLAVE_GOOGLE.search(texto)
+        or ASIGNACION.search(texto)
+        or ASIGNACION_EN_LINEA.search(texto)
     )
 
 
@@ -168,13 +204,14 @@ def armar(zona, previo):
 
 
 def main():
-    try:
-        httpx2.get(ee.DESTINOS["interfaz"] + "/salud", timeout=5)
-    except httpx2.HTTPError:
-        print(
-            "La solución no responde: ejecuta docker compose up -d"
-        )
-        return 1
+    for base in ee.DESTINOS.values():
+        try:
+            httpx2.get(base + "/salud", timeout=5)
+        except httpx2.HTTPError:
+            print(
+                "La solución no responde: ejecuta docker compose up -d"
+            )
+            return 1
     zona = zona_automatica()
     previo = (
         REGISTRO.read_text(encoding="utf-8")

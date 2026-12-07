@@ -16,6 +16,16 @@ def modelo_configurado():
     return bool(os.environ.get("GEMINI_API_KEY"))
 
 
+def modelo_pedido():
+    """Que modelo se quiere usar: "simulado" (por omision) o "real"."""
+    return os.environ.get("MODELO", "simulado")
+
+
+def respaldo_permitido():
+    """El respaldo solo se activa si alguien lo permite a proposito."""
+    return os.environ.get("PERMITIR_RESPALDO", "0") == "1"
+
+
 def clave_modelo():
     """Devuelve la clave solo cuando se necesita, nunca al importar."""
     clave = os.environ.get("GEMINI_API_KEY")

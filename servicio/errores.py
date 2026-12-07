@@ -1,4 +1,4 @@
-"""Formato único de errores + manejadores (422, 404/405, 500)."""
+"""Formato único de errores + manejadores (422, 404/405, 503, 500)."""
 
 import logging
 
@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from servicio.contratos import ContratoIncumplido
+from servicio.respaldo import ModeloNoDisponible
 
 logger = logging.getLogger("servicio")
 
@@ -41,6 +42,14 @@ async def error_http(request, exc):
     return error(exc.status_code, codigo, str(exc.detail))
 
 
+async def modelo_no_disponible(request, exc):
+    return error(
+        503,
+        "modelo_no_disponible",
+        f"El modelo no esta disponible: {exc}.",
+    )
+
+
 async def error_interno(request, exc):
     # El mensaje de un contrato es seguro: nombra campos, nunca valores.
     if isinstance(exc, ContratoIncumplido):
@@ -59,4 +68,5 @@ async def error_interno(request, exc):
 def registrar(app):
     app.add_exception_handler(RequestValidationError, entrada_invalida)
     app.add_exception_handler(StarletteHTTPException, error_http)
+    app.add_exception_handler(ModeloNoDisponible, modelo_no_disponible)
     app.add_exception_handler(Exception, error_interno)
