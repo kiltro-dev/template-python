@@ -97,9 +97,9 @@ python -m pytest tests/test_gate2.py -v   # 4 no compensables
 │   ├── requirements.txt
 │   └── .dockerignore
 ├── prompts/                   # banco de 5 prompts + validación de consistencia
-├── docs/                      # arquitectura, decisiones, ficha, límites, evidencias, bitácora de ajustes, registro de ejecución, respaldos
-├── tests/                     # suite pytest (105 sin red y 3 omitidas + 4 Gate 2 con API real)
-│   └── parciales/             # B39-B41: 56 pruebas por componente y 3 omitidas (modelo real), sin red, clave ni Docker
+├── docs/                      # arquitectura, decisiones, ficha, límites, evidencias, bitácora de ajustes, registro de ejecución, respaldos, matrices de pruebas
+├── tests/                     # suite pytest (113 sin red y 3 omitidas + 4 Gate 2 con API real)
+│   └── parciales/             # B39-B42: 64 pruebas (componentes y ejecutor de la matriz) y 3 omitidas (modelo real), sin red, clave ni Docker
 ├── vectorstore/               # índice Chroma (generado, no se versiona)
 ├── resultados_evaluacion.txt  # P 0.364 / R 1.000 (Bloque 27)
 ├── registros_latencia_costo.jsonl  # corridas instrumentadas (Bloque 28)
@@ -137,6 +137,11 @@ python -m pytest tests/test_gate2.py -v   # 4 no compensables
 ├── verificar_ejecucion.py     # B40: 5 comprobaciones EJE de la ejecución y la bitácora
 ├── registrar_ejecucion.py     # B41: escribe la zona automática de docs/registro_ejecucion.md
 ├── verificar_registro.py      # B41: 6 comprobaciones REG del registro (sin levantar la solución)
+├── matriz_modelo.py           # B42: caso modelo, 9 escenarios (8 de 9: MP-08 es una limitación declarada)
+├── matriz_pruebas.py          # B42: Matriz de Pruebas, 8 escenarios válidos, inválidos y de borde
+├── ejecutar_matriz.py         # B42: corre una matriz en memoria (o por red) y escribe su registro
+├── mirar.py                   # B42: muestra la respuesta a una petición, sin red
+├── verificar_matriz.py        # B42: 6 comprobaciones MAT de la matriz y su registro
 ├── requirements.txt           # dependencias de la imagen de la API
 ├── requirements-dev.txt       # entorno local: ejecución + pruebas
 ├── README.md
@@ -167,8 +172,8 @@ Desde la raíz del repositorio, con el entorno virtual activo:
 | `python src/matriz_riesgos.py` | 7 riesgos puntuados | consola | 2 |
 | `python verificar_entorno.py` | Chequeo pre-corrida Gate 2 | consola, exit 0/1 | 2 |
 | `python src/servicio_rag.py` | Servicio integrado + supervisión | consola | 2 |
-| `python -m pytest tests/ -v` | Suite: 105 sin red y 3 omitidas (modelo real) + 4 Gate 2 (API real, carga `.env`) | consola | 1–3 |
-| `python -m pytest tests/parciales -q` | 56 pruebas por componente y 3 omitidas: el contrato del modelo real, hasta integrarlo (sin red, clave ni Docker) | consola | 3 |
+| `python -m pytest tests/ -v` | Suite: 113 sin red y 3 omitidas (modelo real) + 4 Gate 2 (API real, carga `.env`) | consola | 1–3 |
+| `python -m pytest tests/parciales -q` | 64 pruebas (componentes y ejecutor de la matriz) y 3 omitidas: el contrato del modelo real, hasta integrarlo (sin red, clave ni Docker) | consola | 3 |
 | `python crear_ficha.py` | Genera esqueleto de la ficha (no sobrescribe) | `docs/ficha_diseno_funcional.md` | 3 |
 | `python verificar_ficha.py` | Reglas de ficha 1–3 | consola, exit 0/1 | 3 |
 | `python presupuesto_alcance.py` | Pedido vs presupuesto con tu lista | consola | 3 |
@@ -190,6 +195,9 @@ Desde la raíz del repositorio, con el entorno virtual activo:
 | `python verificar_ejecucion.py` | 5 comprobaciones EJE: escenarios, bitácora, código igual al de los contenedores, cumplimiento y repetición | consola, exit 0/1 | 3 |
 | `python registrar_ejecucion.py` | Corre escenarios y pruebas con la composición en marcha; pregunta a `/salud` qué modelo atiende | `docs/registro_ejecucion.md` (solo la zona automática) | 3 |
 | `python verificar_registro.py` | 6 comprobaciones REG: estructura, secciones manuales, commit vigente, cifras, respaldo declarado y sin secretos | consola, exit 0/1 | 3 |
+| `python ejecutar_matriz.py [--matriz matriz_modelo] [--escribir]` | Corre la Matriz de Pruebas en memoria, sin red ni servicio; con `--url` y `--url-interfaz`, contra la composición | `docs/matriz_pruebas.md` (con `--escribir`) | 3 |
+| `python mirar.py MÉTODO RUTA ['{json}']` | Estado y cuerpo de una petición a la API, en memoria | consola | 3 |
+| `python verificar_matriz.py` | 6 comprobaciones MAT: estructura, esperado claro, trazabilidad con la ficha, registro vigente, fallas clasificadas y sin 5xx | consola, exit 0/1 | 3 |
 
 ## El módulo (`src/consumir_gemini.py`)
 
@@ -274,7 +282,7 @@ No compensables: `tests/test_gate2.py` (4 tests contra servicio y grafo reales) 
 
 ## Qué sigue
 
-Módulo 3 en curso: U3.4 integración cerrada (B39 pruebas parciales, B40 ejecución de extremo a extremo y B41 registro verificado de la ejecución completa, con el respaldo del modelo declarado); sigue B42 casos válidos, inválidos y de borde → Gate 3.
+Módulo 3 en curso: U3.4 integración cerrada (B39 pruebas parciales, B40 ejecución de extremo a extremo y B41 registro verificado de la ejecución completa, con el respaldo del modelo declarado). U3.5: B42 Matriz de Pruebas con escenarios válidos, inválidos y de borde (8 de 8, `verificar_matriz.py` 6 de 6); sigue B43 detección de alucinaciones → Gate 3.
 
 ## Despliegue con Docker Compose (B38)
 
@@ -327,3 +335,10 @@ docker compose down
 - **`/salud` dice "sin clave".** Es normal si no definiste GEMINI_API_KEY en `.env`. Si la definiste, recrea los contenedores con `docker compose up -d`.
 - **La API queda `unhealthy` y `/salud` responde 503 con `"modelo_activo": "ninguno"`.** Pediste `MODELO=real` sin `PERMITIR_RESPALDO=1` y el modelo real no está disponible: el motivo viene en `/salud`. Vuelve al modo normal con `docker compose up -d --wait`, sin esas variables.
 - **La interfaz responde 502.** La API no está disponible: mira `docker compose logs api`.
+
+## Limitaciones conocidas
+
+- **La recuperación por palabras no distingue el sentido.** Una
+  pregunta como "¿Cómo desfragmento el disco?" contiene "fragment" y
+  recibe la respuesta sobre el tamaño de los chunks. Escenario MP-08 de
+  `docs/matriz_modelo.md`, clasificado como limitación.
