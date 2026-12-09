@@ -1,19 +1,24 @@
 """Pruebas parciales de recuperar: sin red, sin clave, sin Docker."""
 
-from servicio.cadena import recuperar
+from servicio.cadena import MANUAL, recuperar
+
+# El texto de cada lección sale del corpus (corpus/con-fuente): es su resumen.
+TEXTO = {e["fuente"]: e["texto"] for e in MANUAL}
+CHUNKING = TEXTO["chunking.md"]
+EMBEDDINGS = TEXTO["embeddings.md"]
 
 
 def test_chunking_trae_el_fragmento_de_chunking():
     fragmentos = recuperar("¿Qué tamaño de chunk usar?")
     textos = [f["texto"] for f in fragmentos]
-    assert textos == ["Usa chunks de 200 caracteres con solapamiento de 30."]
+    assert textos == [CHUNKING]
+    assert "200 caracteres" in CHUNKING
 
 
 def test_embeddings_trae_el_fragmento_de_embeddings():
     fragmentos = recuperar("¿Qué es un embedding?")
-    assert [f["texto"] for f in fragmentos] == [
-        "Los embeddings son vectores que capturan el significado."
-    ]
+    assert [f["texto"] for f in fragmentos] == [EMBEDDINGS]
+    assert "vectores" in EMBEDDINGS
 
 
 def test_pregunta_fuera_del_material_no_trae_nada():
@@ -33,13 +38,9 @@ def test_contrato_cada_fragmento_tiene_fuente_y_texto():
 
 def test_fragmentos_trae_el_fragmento_de_chunking():
     fragmentos = recuperar("¿De qué tamaño corto los fragmentos?")
-    assert [f["texto"] for f in fragmentos] == [
-        "Usa chunks de 200 caracteres con solapamiento de 30."
-    ]
+    assert [f["texto"] for f in fragmentos] == [CHUNKING]
 
 
 def test_trozos_trae_el_fragmento_de_chunking():
     fragmentos = recuperar("¿En trozos de qué tamaño divido el texto?")
-    assert [f["texto"] for f in fragmentos] == [
-        "Usa chunks de 200 caracteres con solapamiento de 30."
-    ]
+    assert [f["texto"] for f in fragmentos] == [CHUNKING]

@@ -52,6 +52,7 @@ def test_modelo_real_sin_clave_y_sin_permiso_falla_a_la_vista(
 
 def test_el_respaldo_solo_entra_si_alguien_lo_permite(monkeypatch):
     monkeypatch.setenv("MODELO", "real")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.setenv("PERMITIR_RESPALDO", "1")
     assert elegir_modelo().nombre == "respaldo"
 
@@ -68,6 +69,7 @@ def test_con_clave_pero_sin_cliente_integrado_sigue_sin_estar_listo(
 ):
     monkeypatch.setenv("MODELO", "real")
     monkeypatch.setenv("GEMINI_API_KEY", "clave-de-prueba")
+    monkeypatch.setattr(respaldo, "CLIENTE_INTEGRADO", False)
     with pytest.raises(ModeloNoDisponible) as error:
         elegir_modelo()
     assert "cliente" in str(error.value)
@@ -129,6 +131,7 @@ def test_salud_dice_que_modelo_atiende():
 
 def test_salud_marca_el_respaldo_cuando_atiende(monkeypatch):
     monkeypatch.setenv("MODELO", "real")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.setenv("PERMITIR_RESPALDO", "1")
     r = cliente.get("/salud")
     assert r.status_code == 200
@@ -147,6 +150,7 @@ def test_salud_falla_con_503_si_no_hay_modelo_ni_permiso(monkeypatch):
 
 def test_consultar_sin_modelo_ni_permiso_responde_503_claro(monkeypatch):
     monkeypatch.setenv("MODELO", "real")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     r = cliente.post("/consultas", json={"pregunta": "¿Qué es un embedding?"})
     assert r.status_code == 503
     assert r.json()["codigo"] == "modelo_no_disponible"

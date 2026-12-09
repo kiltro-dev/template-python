@@ -66,7 +66,7 @@ def test_la_huella_cambia_si_cambia_un_escenario():
     assert huella(uno) != huella(otro)
 
 
-# Las dos siguientes prueban lo que ALINEA agrego al ejecutor.
+# Las dos siguientes prueban lo que Lucerna (antes ALINEA) agrego al ejecutor.
 
 
 def test_los_escenarios_de_la_interfaz_van_a_su_cliente():

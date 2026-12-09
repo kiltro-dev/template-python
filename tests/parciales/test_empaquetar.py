@@ -1,6 +1,6 @@
 """Pruebas parciales de empaquetar, con fragmentos escritos a mano."""
 
-from servicio.cadena import empaquetar
+from servicio.cadena import SIN_INFORMACION, empaquetar
 
 A = {"fuente": "a.md", "texto": "uno"}
 B = {"fuente": "b.md", "texto": "dos"}
@@ -26,3 +26,8 @@ def test_contrato_las_fuentes_son_una_lista_de_textos():
         assert isinstance(texto, str)
         assert isinstance(fuentes, list)
         assert all(isinstance(f, str) for f in fuentes)
+
+
+def test_una_abstencion_no_cita_fuentes():
+    fragmentos = [{"fuente": "chunking.md", "texto": "Dato."}]
+    assert empaquetar(SIN_INFORMACION, fragmentos) == (SIN_INFORMACION, [])

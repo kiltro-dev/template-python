@@ -29,6 +29,22 @@ PREGUNTA = "Que hace el cliente si una llamada tarda demasiado? Mi correo es " +
 
 @pytest.fixture(scope="module")
 def vectorstore():
+    # Módulo 2: estas pruebas usan el índice de vectorstore/ y Gemini real.
+    # En un clon limpio (sin índice ni clave) se omiten con su motivo en
+    # vez de fallar, para no romper la suite del Módulo 3 que corre sin red.
+    import os
+
+    faltan = [
+        nombre
+        for nombre, presente in (
+            ("GEMINI_API_KEY", bool(os.environ.get("GEMINI_API_KEY"))),
+            ("vectorstore/ (python src/indexar_corpus.py)",
+             os.path.exists("vectorstore/chroma.sqlite3")),
+        )
+        if not presente
+    ]
+    if faltan:
+        pytest.skip("Gate 2 necesita " + " y ".join(faltan))
     vectorstore, _ = cargar_indice()
     return vectorstore
 

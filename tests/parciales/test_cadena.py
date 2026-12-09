@@ -1,6 +1,9 @@
 """Pruebas de par y de cadena: se escriben cuando las parciales pasan."""
 
-from servicio.cadena import construir_prompt, ejecutar, recuperar
+from servicio.cadena import MANUAL, construir_prompt, ejecutar, recuperar
+
+# El texto de cada lección sale del corpus (corpus/con-fuente): es su resumen.
+TEXTO = {e["fuente"]: e["texto"] for e in MANUAL}
 
 
 class ModeloEspia:
@@ -17,21 +20,19 @@ class ModeloEspia:
 def test_recuperar_y_construir_prompt_se_entienden():
     pregunta = "¿Qué tamaño de chunk usar?"
     prompt = construir_prompt(pregunta, recuperar(pregunta))
-    assert "Usa chunks de 200 caracteres" in prompt
+    assert TEXTO["chunking.md"] in prompt
+    assert "200 caracteres" in prompt
 
 
 def test_el_modelo_recibe_el_contexto_recuperado():
     espia = ModeloEspia()
     ejecutar("¿Qué es un embedding?", modelo=espia)
-    assert (
-        "Los embeddings son vectores que capturan el significado."
-        in espia.prompts[0]
-    )
+    assert TEXTO["embeddings.md"] in espia.prompts[0]
 
 
 def test_cadena_completa_con_el_modelo_simulado():
     texto, fuentes = ejecutar("¿Qué tamaño de chunk usar?")
-    assert texto == "Usa chunks de 200 caracteres con solapamiento de 30."
+    assert texto == TEXTO["chunking.md"]
     assert fuentes == ["chunking.md"]
 
 
