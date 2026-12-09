@@ -81,25 +81,32 @@ python -m pytest tests/test_gate2.py -v   # 4 no compensables
 │   ├── grafo_supervision.py   # interrupt/resume para desplegar prompts
 │   ├── matriz_riesgos.py      # 7 riesgos puntuados con supervisión
 │   └── servicio_rag.py        # Gate 2: servicio integrado punta a punta
-├── servicio/                  # M3: API FastAPI de ALINEA (sin lógica en la capa HTTP)
+├── servicio/                  # M3: API FastAPI de Lucerna, antes ALINEA (sin lógica en la capa HTTP)
 │   ├── __init__.py
-│   ├── main.py                # endpoints /salud (dice qué modelo atiende), /consultas, /lecciones/{id}
+│   ├── main.py                # endpoints /salud, /consultas, /curso, /lecciones/{id}; traza por petición
 │   ├── esquemas.py            # contrato Pydantic de entrada y salida
 │   ├── errores.py             # formato único de errores (422, 404/405, 503, 500)
-│   ├── logica.py              # delega las consultas en la cadena; lecciones simuladas (H1)
-│   ├── cadena.py              # B39: recuperar → construir_prompt → generar → empaquetar
+│   ├── logica.py              # delega las consultas en la cadena; lecciones desde el corpus
+│   ├── cadena.py              # B39: recuperar → construir_prompt → generar → empaquetar (material desde el corpus)
 │   ├── contratos.py           # B39: guardias de contrato entre componentes (Pydantic)
-│   ├── respaldo.py            # B41: elige el modelo; respaldo solo con PERMITIR_RESPALDO=1
-│   └── config.py              # configuración leída del entorno (clave, ENTORNO, MODELO, PERMITIR_RESPALDO)
-├── interfaz/                  # M3: página con lección y chat; llama a la API por red interna
-│   ├── main.py
+│   ├── respaldo.py            # B41: elige el modelo (real = Gemini); respaldo solo con PERMITIR_RESPALDO=1
+│   ├── config.py              # configuración leída del entorno (clave, MODELO, RECUPERACION, carpetas, k, umbral)
+│   ├── corpus.py              # fuente única de verdad: carga y valida corpus/<curso>/ (Pydantic estricto)
+│   ├── observabilidad.py      # una línea JSON por petición: trace_id, latencias, tokens y costo, sin texto
+│   └── rag/                   # LangChain: cadenas, embeddings, fragmentar, indice (Chroma), recuperar, evaluar
+├── corpus/con-fuente/         # el curso "Con Fuente": 18 lecciones .md, curso.yaml, evaluacion.jsonl
+├── indice/                    # índice vectorial generado (python -m servicio.rag.indice; no se versiona)
+├── interfaz/                  # M3: lector del curso con chat que cita; llama a la API por red interna
+│   ├── main.py                # página armada en el servidor + /preguntar, /leccion, /curso
+│   ├── plantilla.html
+│   ├── static/                # lucerna.css, lucerna.js, ícono y fuentes (OFL)
 │   ├── Dockerfile
 │   ├── requirements.txt
 │   └── .dockerignore
 ├── prompts/                   # banco de 5 prompts + validación de consistencia
-├── docs/                      # arquitectura, decisiones, ficha, límites, evidencias, bitácora de ajustes, registro de ejecución, respaldos, matrices de pruebas
-├── tests/                     # suite pytest (113 sin red y 3 omitidas + 4 Gate 2 con API real)
-│   └── parciales/             # B39-B42: 64 pruebas (componentes y ejecutor de la matriz) y 3 omitidas (modelo real), sin red, clave ni Docker
+├── docs/                      # corpus.md (fuente de verdad y RAG), arquitectura, decisiones, ficha, límites, evidencias, bitácora de ajustes, registro de ejecución, respaldos, matrices de pruebas
+├── tests/                     # suite pytest (257 sin red + 4 Gate 2 con API real)
+│   └── parciales/             # B39-B42: 65 pruebas (componentes y ejecutor de la matriz) y 3 omitidas (modelo real), sin red, clave ni Docker
 ├── vectorstore/               # índice Chroma (generado, no se versiona)
 ├── resultados_evaluacion.txt  # P 0.364 / R 1.000 (Bloque 27)
 ├── registros_latencia_costo.jsonl  # corridas instrumentadas (Bloque 28)
@@ -172,8 +179,8 @@ Desde la raíz del repositorio, con el entorno virtual activo:
 | `python src/matriz_riesgos.py` | 7 riesgos puntuados | consola | 2 |
 | `python verificar_entorno.py` | Chequeo pre-corrida Gate 2 | consola, exit 0/1 | 2 |
 | `python src/servicio_rag.py` | Servicio integrado + supervisión | consola | 2 |
-| `python -m pytest tests/ -v` | Suite: 113 sin red y 3 omitidas (modelo real) + 4 Gate 2 (API real, carga `.env`) | consola | 1–3 |
-| `python -m pytest tests/parciales -q` | 64 pruebas (componentes y ejecutor de la matriz) y 3 omitidas: el contrato del modelo real, hasta integrarlo (sin red, clave ni Docker) | consola | 3 |
+| `python -m pytest tests/ -v` | Suite: 257 sin red (modelo real) + 4 Gate 2 (API real, carga `.env`) | consola | 1–3 |
+| `python -m pytest tests/parciales -q` | 65 pruebas (componentes y ejecutor de la matriz) y 3 omitidas: el contrato del modelo real, que corre solo con clave (sin red, clave ni Docker) | consola | 3 |
 | `python crear_ficha.py` | Genera esqueleto de la ficha (no sobrescribe) | `docs/ficha_diseno_funcional.md` | 3 |
 | `python verificar_ficha.py` | Reglas de ficha 1–3 | consola, exit 0/1 | 3 |
 | `python presupuesto_alcance.py` | Pedido vs presupuesto con tu lista | consola | 3 |
@@ -183,14 +190,16 @@ Desde la raíz del repositorio, con el entorno virtual activo:
 | `python verificar_servicio.py` | DOC-1/2 + CA-01/02/03 contra la app | consola, exit 0/1 | 3 |
 | `uvicorn servicio.main:app --reload` | Sirve la API en :8000 | `/docs` | 3 |
 | `python verificar_dockerfile.py [Dockerfile]` | 7 reglas del Dockerfile (sin construir); DF-6 lee el `.dockerignore` de su carpeta. Interfaz: `interfaz/Dockerfile` | consola, exit 0/1 | 3 |
-| `python verificar_imagen.py alinea/api:0.2` | 6 checks contra contenedor real | consola, exit 0/1 | 3 |
-| `python buscar_secretos.py [imagen]` | 5 checks de secretos en repo e imagen (ej. alinea/api:0.2) | consola, exit 0/1 | 3 |
+| `python verificar_imagen.py lucerna/api:0.3` | 6 checks contra contenedor real | consola, exit 0/1 | 3 |
+| `python buscar_secretos.py [imagen]` | 5 checks de secretos en repo e imagen (ej. lucerna/api:0.3) | consola, exit 0/1 | 3 |
 | `docker compose up -d --build` | Levanta API + interfaz | contenedores healthy | 3 |
 | `python verificar_stack.py` | 7 checks del stack + apaga limpio | consola, exit 0/1 | 3 |
 | `python verificar_entrega.py` | 7 checks de entrega B38 | consola, exit 0/1 | 3 |
 | `python diagnostico.py [pregunta]` | La cadena paso a paso: forma de cada salida o el paso que falla | consola, exit 0/1 | 3 |
 | `python verificar_defectos.py ARCHIVO "ACTUAL" "NUEVO" PRUEBA` | Defecto en una copia: DETECTADO / NO DETECTADO (comandos en `docs/pruebas_parciales.md`) | consola, exit 0/1/2 | 3 |
 | `python verificar_parciales.py` | 5 reglas PAR del plan de pruebas parciales | consola, exit 0/1 | 3 |
+| `python -m servicio.rag.indice [--comprobar]` | Fragmenta el corpus, lo embebe con Gemini y actualiza el índice de Chroma de forma incremental (o dice si está al día) | `indice/con-fuente/` (Chroma) | 3 |
+| `python -m servicio.rag.evaluar [--modo vectorial] [--calibrar]` | hit@k, recall@k, precisión, MRR y abstención sobre `corpus/con-fuente/evaluacion.jsonl` | consola | 3 |
 | `python ejecutar_escenarios.py [--destino interfaz\|api] [--dos-veces]` | 14 escenarios de extremo a extremo contra la composición en marcha | consola, exit 0/1 | 3 |
 | `python verificar_ejecucion.py` | 5 comprobaciones EJE: escenarios, bitácora, código igual al de los contenedores, cumplimiento y repetición | consola, exit 0/1 | 3 |
 | `python registrar_ejecucion.py` | Corre escenarios y pruebas con la composición en marcha; pregunta a `/salud` qué modelo atiende | `docs/registro_ejecucion.md` (solo la zona automática) | 3 |
@@ -282,7 +291,7 @@ No compensables: `tests/test_gate2.py` (4 tests contra servicio y grafo reales) 
 
 ## Qué sigue
 
-Módulo 3 en curso: U3.4 integración cerrada (B39 pruebas parciales, B40 ejecución de extremo a extremo y B41 registro verificado de la ejecución completa, con el respaldo del modelo declarado). U3.5: B42 Matriz de Pruebas con escenarios válidos, inválidos y de borde (8 de 8, `verificar_matriz.py` 6 de 6); sigue B43 detección de alucinaciones → Gate 3.
+Módulo 3 en curso: U3.4 integración cerrada (B39 pruebas parciales, B40 ejecución de extremo a extremo y B41 registro verificado de la ejecución completa, con el respaldo del modelo declarado). U3.5: B42 Matriz de Pruebas con escenarios válidos, inválidos y de borde (8 de 8, `verificar_matriz.py` 6 de 6); Antes de B43 se completó un trabajo transversal: la app pasa a llamarse Lucerna, el material sale de `corpus/` (curso "Con Fuente"), hay RAG real con Gemini, trazas y un lector web (ver [docs/corpus.md](docs/corpus.md)); sigue B43 detección de alucinaciones → Gate 3.
 
 ## Despliegue con Docker Compose (B38)
 
@@ -302,7 +311,8 @@ Las seis secciones que siguen, de Requisitos a Problemas frecuentes, son el proc
 2. Completa los valores en `.env`. El archivo `.env` no se sube a git.
 - `GEMINI_API_KEY` (secreto): clave de la API de Gemini. Puede quedar vacía: el servicio arranca y `/salud` dice "sin clave".
 - `ENTORNO` (configuración): `desarrollo` o `produccion`. Por omisión, `desarrollo`.
-- `MODELO` (configuración): `simulado` o `real`. Por omisión, `simulado`. El cliente real aún no está integrado: con `real`, la API responde 503.
+- `MODELO` (configuración): `simulado` o `real`. Por omisión, `simulado`. Con `real` responde Gemini (`gemini-3.5-flash-lite`); sin clave, la API responde 503.
+- `RECUPERACION` (configuración): `palabras` o `vectorial`. Por omisión, `palabras` (sin red). `vectorial` busca en el índice de embeddings: antes ejecuta `python -m servicio.rag.indice` con la clave definida. Ver [docs/corpus.md](docs/corpus.md).
 - `PERMITIR_RESPALDO` (configuración): `1` deja que el respaldo atienda cuando el modelo real no está disponible. Por omisión, `0`. Ver [docs/respaldos.md](docs/respaldos.md).
 
 ## Cómo arrancar
@@ -319,9 +329,9 @@ Cuando termine, la solución queda en estas direcciones:
 ## Cómo comprobar que funciona
 
 1. `docker compose ps` debe mostrar `api` e `interfaz` en `healthy`.
-2. Abre http://127.0.0.1:8080 , pide la lección chunking y pregunta qué tamaño de chunk usar: debe aparecer una respuesta con la fuente chunking.md.
+2. Abre http://127.0.0.1:8080/?leccion=chunking : se ve la lección chunking. En el chat pregunta qué tamaño de chunk usar: la respuesta cita la lección de chunking (fuente chunking.md).
 3. Opcional: `python verificar_stack.py` levanta la composición, ejecuta siete comprobaciones y termina con "7 de 7 comprobaciones cumplidas". Al final la apaga (`docker compose down`): si después quieres seguir usando la interfaz, vuelve a ejecutar `docker compose up -d --build`.
-4. Opcional: `python buscar_secretos.py alinea/api:0.2` revisa el repositorio y la imagen de la API, y termina con "5 de 5 comprobaciones cumplidas". Para la interfaz, usa `alinea/interfaz:0.1`. Sin argumento no revisa ninguna imagen: SEC-5 dice "sin imagen indicada: no se reviso".
+4. Opcional: `python buscar_secretos.py lucerna/api:0.3` revisa el repositorio y la imagen de la API, y termina con "5 de 5 comprobaciones cumplidas". Para la interfaz, usa `lucerna/interfaz:0.2`. Sin argumento no revisa ninguna imagen: SEC-5 dice "sin imagen indicada: no se reviso".
 
 ## Cómo detener
 
@@ -342,3 +352,11 @@ docker compose down
   pregunta como "¿Cómo desfragmento el disco?" contiene "fragment" y
   recibe la respuesta sobre el tamaño de los chunks. Escenario MP-08 de
   `docs/matriz_modelo.md`, clasificado como limitación.
+
+---
+
+## Licencia
+
+- **Código** (`servicio/`, `interfaz/` y scripts): [GNU AGPL-3.0](LICENSE). Copyright (c) 2026 Ignacio Henriquez. Si lo modificas y lo ofreces como servicio o lo distribuyes, debes publicar tus cambios con la misma licencia y conservar el crédito.
+- **Contenido** (corpus, documentación): [CC BY-SA 4.0](LICENSE-CONTENIDO.md), con atribución y compartir igual.
+- Las tipografías y las dependencias mantienen sus propias licencias.
