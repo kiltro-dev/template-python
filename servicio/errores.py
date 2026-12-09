@@ -6,7 +6,9 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from servicio.config import ConfiguracionIncompleta
 from servicio.contratos import ContratoIncumplido
+from servicio.rag.recuperar import RecuperacionNoDisponible
 from servicio.respaldo import ModeloNoDisponible
 
 logger = logging.getLogger("servicio")
@@ -39,7 +41,13 @@ async def entrada_invalida(request, exc):
 
 async def error_http(request, exc):
     codigo = CODIGOS.get(exc.status_code, f"http_{exc.status_code}")
-    return error(exc.status_code, codigo, str(exc.detail))
+    respuesta = error(exc.status_code, codigo, str(exc.detail))
+    respuesta.headers.update(getattr(exc, "headers", None) or {})  # p. ej. Allow en un 405
+    return respuesta
+
+
+async def configuracion_invalida(request, exc):
+    return error(503, "configuracion_invalida", f"Configuracion invalida: {exc}")
 
 
 async def modelo_no_disponible(request, exc):
@@ -47,6 +55,14 @@ async def modelo_no_disponible(request, exc):
         503,
         "modelo_no_disponible",
         f"El modelo no esta disponible: {exc}.",
+    )
+
+
+async def recuperacion_no_disponible(request, exc):
+    return error(
+        503,
+        "recuperacion_no_disponible",
+        f"La busqueda en el material no esta disponible: {exc}.",
     )
 
 
@@ -69,4 +85,8 @@ def registrar(app):
     app.add_exception_handler(RequestValidationError, entrada_invalida)
     app.add_exception_handler(StarletteHTTPException, error_http)
     app.add_exception_handler(ModeloNoDisponible, modelo_no_disponible)
+    app.add_exception_handler(ConfiguracionIncompleta, configuracion_invalida)
+    app.add_exception_handler(
+        RecuperacionNoDisponible, recuperacion_no_disponible
+    )
     app.add_exception_handler(Exception, error_interno)

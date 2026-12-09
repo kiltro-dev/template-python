@@ -2,6 +2,8 @@
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from servicio.conversacion import FORMATO_SESION
+
 
 class Consulta(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
@@ -12,6 +14,15 @@ class Consulta(BaseModel):
         description="Pregunta del usuario, entre 3 y 500 caracteres.",
         examples=["¿Qué tamaño de chunk usar?"],
     )
+    sesion: str | None = Field(
+        default=None,
+        pattern=FORMATO_SESION.pattern,
+        description=(
+            "Identifica la conversación (8 a 64 caracteres: letras, números, - y _). "
+            "Con ella el servicio recuerda los turnos anteriores; sin ella, no."
+        ),
+        examples=["a3f9c2d1-77be"],
+    )
 
 
 class Respuesta(BaseModel):
@@ -19,12 +30,38 @@ class Respuesta(BaseModel):
     fuentes: list[str] = Field(
         description="Documentos que la respaldan; vacía si no hay."
     )
+    sugerencia: str | None = Field(
+        default=None,
+        description="Solo si no hay respuesta y atiende el modelo real: cómo seguir.",
+    )
 
 
 class Leccion(BaseModel):
     id: str = Field(description="Identificador de la lección.")
     titulo: str = Field(description="Título de la lección.")
     contenido_md: str = Field(description="Contenido en Markdown crudo.")
+
+
+class LeccionResumida(BaseModel):
+    id: str = Field(description="Identificador de la lección.")
+    titulo: str = Field(description="Título de la lección.")
+    orden: int = Field(description="Posición en el curso, desde 1.")
+    resumen: str = Field(description="De qué trata, en una o dos frases.")
+
+
+class Modulo(BaseModel):
+    id: str = Field(description="Identificador del módulo.")
+    titulo: str = Field(description="Título del módulo.")
+    lecciones: list[LeccionResumida] = Field(description="Lecciones en orden.")
+
+
+class Curso(BaseModel):
+    id: str = Field(description="Identificador del curso.")
+    titulo: str = Field(description="Título del curso.")
+    subtitulo: str = Field(description="Una línea que lo presenta.")
+    descripcion: str = Field(description="Para quién es y qué se construye.")
+    portada: str = Field(description="Lección que se abre al entrar.")
+    modulos: list[Modulo] = Field(description="Módulos en orden.")
 
 
 class CampoInvalido(BaseModel):

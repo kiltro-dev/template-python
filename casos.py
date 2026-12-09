@@ -1,4 +1,4 @@
-"""Tabla de casos válidos e inválidos del servicio ALINEA.
+"""Tabla de casos válidos e inválidos del servicio Lucerna (antes ALINEA).
 
 V-* = válidos, I-* = inválidos. `contiene` guarda un fragmento estable
 (código, fuente, campo), nunca la redacción completa.

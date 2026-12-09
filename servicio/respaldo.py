@@ -5,10 +5,10 @@ solo si alguien lo permite y siempre se ve en /salud.
 """
 
 from servicio import config
-from servicio.cadena import ModeloSimulado
+from servicio.cadena import SIN_INFORMACION, ModeloSimulado
 
-# Pasa a True cuando el cliente real este integrado y probado.
-CLIENTE_INTEGRADO = False
+# Integrado y probado contra Gemini (servicio/rag/cadenas.py, 2026-12-09).
+CLIENTE_INTEGRADO = True
 
 
 class ModeloNoDisponible(Exception):
@@ -16,7 +16,7 @@ class ModeloNoDisponible(Exception):
 
 
 class ModeloReal:
-    """La pieza real. Hoy esta incompleta: ver docs/respaldos.md."""
+    """La pieza real: Gemini por LangChain, con reintentos, timeout y memoria."""
 
     nombre = "real"
 
@@ -30,10 +30,36 @@ class ModeloReal:
         return None
 
     def generar(self, prompt):
+        """El contrato del Módulo 3: un texto entra, un texto sale (sin memoria)."""
+        instruccion, _, resto = prompt.partition("Contexto:\n")
+        contexto, _, pregunta = resto.partition("\nPregunta:")
+        return self._responder(pregunta.strip(), contexto, None)
+
+    def responder(self, pregunta, fragmentos, sesion=None):
+        """Con memoria: la cadena de LangChain recuerda los turnos de la sesión."""
+        from servicio.cadena import formatear_contexto
+
+        return self._responder(pregunta, formatear_contexto(fragmentos), sesion)
+
+    def _responder(self, pregunta, contexto, sesion):
         motivo = self.motivo_no_disponible()
         if motivo:
             raise ModeloNoDisponible(motivo)
-        raise ModeloNoDisponible("cliente real sin implementar")
+        if not contexto.strip():
+            # Sin material no se llama al modelo: no hay nada que citar.
+            return SIN_INFORMACION
+        from servicio.rag import cadenas
+
+        try:
+            return cadenas.generar(pregunta, contexto, sesion, SIN_INFORMACION)
+        except cadenas.ErrorProveedor as error:
+            raise ModeloNoDisponible(str(error)) from None
+
+    def sugerir(self, mensaje, curso, titulos, sesion=None):
+        """Solo la pieza real conversa cuando no hay material."""
+        from servicio.rag import cadenas
+
+        return cadenas.sugerir(mensaje, curso, titulos, sesion)
 
 
 class ModeloRespaldo(ModeloSimulado):

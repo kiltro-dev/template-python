@@ -10,3 +10,11 @@ Reglas de este proyecto:
   no disponible produce un error 503 a la vista.
 - Toda ejecución que use el respaldo lo declara en su registro.
 - El respaldo se retira cuando se cumple la condición de la tabla.
+
+## Estado al 2026-12-08
+
+El cliente real está integrado (`servicio/rag/cadenas.py`, `CLIENTE_INTEGRADO = True`) y las
+tres pruebas de contrato del modelo real pasan sin omitirse cuando hay `GEMINI_API_KEY`: la
+condición de retiro se cumple. El respaldo se conserva hasta cerrar el Gate 3, porque las
+pruebas del Bloque 41 y el registro de ejecución vigente lo usan. Sin clave, esas tres
+pruebas se omiten con su motivo.

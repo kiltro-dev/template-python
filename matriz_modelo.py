@@ -3,7 +3,7 @@
 Cada escenario declara la peticion, lo que se espera y que requisito
 o criterio de la ficha cubre. Se ejecuta con ejecutar_matriz.py.
 
-Adaptada a ALINEA (Bloque 42, leccion 25349): las rutas son
+Adaptada a Lucerna, antes ALINEA (Bloque 42, leccion 25349): las rutas son
 /consultas y /lecciones/{leccion_id} en lugar de /envios. Lo esperado
 sale de la ficha (CA-01, CA-02, CA-03, CA-10) y del contrato de
 servicio/esquemas.py y servicio/main.py (pregunta de 3 a 500

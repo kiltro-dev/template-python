@@ -30,3 +30,7 @@ apuntes/
 
 # Índice vectorial generado (se reconstruye con src/indexar_corpus.py)
 vectorstore/
+
+# Índice vectorial de Lucerna (se reconstruye con python -m servicio.rag.indice)
+indice/*
+!indice/.gitkeep

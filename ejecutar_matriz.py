@@ -7,7 +7,7 @@ Uso:
                               [--escribir]
 Sin --url, usa la aplicacion en memoria: no necesita servicio ni red.
 
-Adaptado a ALINEA (Bloque 42): RF-05, imprescindible en la ficha, es
+Adaptado a Lucerna, antes ALINEA (Bloque 42): RF-05, imprescindible en la ficha, es
 la pagina de la interfaz. Un escenario con "app": "interfaz" en la
 peticion va a la interfaz, en memoria (interfaz.main) o por red con
 --url-interfaz; los demas van a la API. El registro muestra tambien

@@ -1,0 +1,20 @@
+id: con-fuente
+titulo: Con Fuente
+subtitulo: Construye un RAG que responde citando
+descripcion: >-
+  Un curso breve para construir, desde una carpeta vacía, un asistente que
+  responde preguntas sobre un reglamento y siempre dice de dónde sacó cada
+  respuesta. Un solo proyecto de principio a fin, solo lo necesario.
+modulos:
+  - id: fundamentos
+    titulo: Fundamentos
+  - id: modelo
+    titulo: El modelo
+  - id: datos
+    titulo: Los datos
+  - id: respuesta
+    titulo: La respuesta
+  - id: servicio
+    titulo: El servicio
+  - id: calidad
+    titulo: Calidad y operación

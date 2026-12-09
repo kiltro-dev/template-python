@@ -1,4 +1,4 @@
-"""Mi Matriz de Pruebas: ocho escenarios sobre ALINEA.
+"""Mi Matriz de Pruebas: ocho escenarios sobre Lucerna (antes ALINEA).
 
 Cada escenario declara la peticion, lo que se espera y que requisito
 o criterio de la ficha cubre. Se ejecuta con ejecutar_matriz.py.

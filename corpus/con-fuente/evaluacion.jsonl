@@ -1,0 +1,43 @@
+{"id": "P-01", "pregunta": "¿Qué es RAG y qué problema resuelve?", "esperadas": ["que-es-rag"]}
+{"id": "P-02", "pregunta": "¿Cuándo conviene ajuste fino en vez de recuperar documentos?", "esperadas": ["que-es-rag"]}
+{"id": "P-03", "pregunta": "¿Cómo organizo las carpetas del proyecto?", "esperadas": ["proyecto"]}
+{"id": "P-04", "pregunta": "¿Dónde guardo la clave de la API sin subirla a git?", "esperadas": ["proyecto", "seguridad"]}
+{"id": "P-05", "pregunta": "¿Qué hago si el proveedor responde 429?", "esperadas": ["cliente-modelo"]}
+{"id": "P-06", "pregunta": "¿Cada cuánto reintento una llamada que falló?", "esperadas": ["cliente-modelo"]}
+{"id": "P-07", "pregunta": "¿Cómo calculo cuánto me cuesta cada consulta?", "esperadas": ["costo-y-tokens"]}
+{"id": "P-08", "pregunta": "¿Qué es un token?", "esperadas": ["costo-y-tokens"]}
+{"id": "P-09", "pregunta": "¿Cómo valido el encabezado de cada documento del corpus?", "esperadas": ["corpus"]}
+{"id": "P-10", "pregunta": "¿Por qué el identificador de cada documento debe ser estable?", "esperadas": ["corpus"]}
+{"id": "P-11", "pregunta": "¿Qué tamaño de chunk usar?", "esperadas": ["chunking"]}
+{"id": "P-12", "pregunta": "¿Conviene partir el texto por secciones o por largo fijo?", "esperadas": ["chunking"]}
+{"id": "P-13", "pregunta": "¿Qué es un embedding?", "esperadas": ["embeddings"]}
+{"id": "P-14", "pregunta": "¿Cómo se mide si dos textos significan lo mismo?", "esperadas": ["embeddings"]}
+{"id": "P-15", "pregunta": "¿Cuántos resultados traigo y cuándo me conviene no responder?", "esperadas": ["recuperacion"]}
+{"id": "P-16", "pregunta": "¿Qué diferencia hay entre buscar por palabras y por significado?", "esperadas": ["recuperacion", "embeddings"]}
+{"id": "P-17", "pregunta": "¿Cómo obligo al modelo a citar la fuente?", "esperadas": ["prompt-y-citas"]}
+{"id": "P-18", "pregunta": "¿Qué debe responder el bot si no encuentra la información?", "esperadas": ["prompt-y-citas", "recuperacion"]}
+{"id": "P-19", "pregunta": "¿Cuándo necesito un agente con herramientas?", "esperadas": ["agentes"]}
+{"id": "P-20", "pregunta": "Si falla un paso intermedio, ¿cómo consigo que la cadena igual entregue algo útil?", "esperadas": ["orquestacion"]}
+{"id": "P-21", "pregunta": "¿Cómo expongo la cadena como un endpoint?", "esperadas": ["api", "orquestacion"]}
+{"id": "P-22", "pregunta": "¿Qué devuelve el servicio si la pregunta viene vacía?", "esperadas": ["api"]}
+{"id": "P-23", "pregunta": "¿Cómo levanto la API y la interfaz con docker compose?", "esperadas": ["contenedores"]}
+{"id": "P-24", "pregunta": "¿Por qué el contenedor no debe correr como root?", "esperadas": ["contenedores"]}
+{"id": "P-25", "pregunta": "¿Cómo pruebo la cadena sin gastar llamadas al modelo?", "esperadas": ["pruebas"]}
+{"id": "P-26", "pregunta": "¿Qué entradas límite conviene probar antes de publicar el servicio?", "esperadas": ["pruebas"]}
+{"id": "P-27", "pregunta": "¿Cómo mido si la recuperación trae lo correcto?", "esperadas": ["evaluacion", "recuperacion"]}
+{"id": "P-28", "pregunta": "¿Qué son hit@k y MRR?", "esperadas": ["evaluacion"]}
+{"id": "P-29", "pregunta": "¿Qué debe llevar cada línea de log y qué no?", "esperadas": ["observabilidad"]}
+{"id": "P-30", "pregunta": "¿Cómo sigo una consulta desde la interfaz hasta la API?", "esperadas": ["observabilidad"]}
+{"id": "P-31", "pregunta": "¿Cómo me defiendo de una inyección de prompt?", "esperadas": ["seguridad"]}
+{"id": "P-32", "pregunta": "¿Qué riesgos tiene publicar el asistente?", "esperadas": ["seguridad"]}
+{"id": "P-33", "pregunta": "¿Cómo recuerda el asistente lo que se habló antes en una conversación?", "esperadas": ["memoria"]}
+{"id": "P-34", "pregunta": "¿Qué hace un checkpointer?", "esperadas": ["memoria"]}
+{"id": "P-35", "pregunta": "¿Cómo se pide aprobación humana antes de que el agente ejecute una acción irreversible?", "esperadas": ["agentes"]}
+{"id": "F-01", "pregunta": "¿A qué hora pasa el último tren a Valparaíso?", "esperadas": []}
+{"id": "F-02", "pregunta": "¿Cuándo es el examen final?", "esperadas": []}
+{"id": "F-03", "pregunta": "¿Cómo genero imágenes con un modelo de difusión?", "esperadas": []}
+{"id": "F-04", "pregunta": "¿Qué receta de pan amasado me recomiendas?", "esperadas": []}
+{"id": "F-05", "pregunta": "¿Quién ganó el último mundial de fútbol?", "esperadas": []}
+{"id": "F-06", "pregunta": "¿Cómo configuro una impresora en red?", "esperadas": []}
+{"id": "F-07", "pregunta": "¿Qué celular conviene comprar este año?", "esperadas": []}
+{"id": "F-08", "pregunta": "¿Cómo se juega al ajedrez?", "esperadas": []}

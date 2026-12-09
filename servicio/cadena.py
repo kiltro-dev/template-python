@@ -4,34 +4,65 @@ recuperar -> construir_prompt -> generar (modelo) -> empaquetar.
 
 Entre cada par hay un contrato: recuperar entrega una lista de
 {"fuente", "texto"}, construir_prompt un texto, el modelo un texto y
-empaquetar la pareja (texto, fuentes sin repetir). Simulada por ahora
-(H1): en H2 `recuperar` buscará en el corpus indexado y un modelo real
-reemplazará al simulado, sin cambiar esos contratos.
+empaquetar la pareja (texto, fuentes sin repetir).
+
+El material sale del corpus (servicio/corpus.py): MANUAL tiene una
+entrada por lección con sus palabras clave y su resumen. Por omisión se
+recupera por palabras, sin red; con RECUPERACION=vectorial se busca en
+el índice de embeddings (servicio/rag/), con el mismo contrato.
 """
 
+import re
+import unicodedata
+
+from servicio import config, conversacion, corpus, observabilidad
 from servicio.contratos import Fragmento, exigir
 
-MANUAL = [
-    {
-        "fuente": "chunking.md",
-        "palabras": ("chunk", "fragment", "trozo"),
-        "texto": "Usa chunks de 200 caracteres con solapamiento de 30.",
-    },
-    {
-        "fuente": "embeddings.md",
-        "palabras": ("embedding",),
-        "texto": "Los embeddings son vectores que capturan el significado.",
-    },
-]
+
+def construir_manual(curso):
+    """Una entrada por lección: cómo se cita, qué la activa, qué responde."""
+    return [
+        {
+            "fuente": leccion.fuente,
+            "palabras": tuple(leccion.metadatos.palabras),
+            "texto": leccion.metadatos.resumen,
+        }
+        for leccion in curso.lecciones
+    ]
+
+
+MANUAL = construir_manual(corpus.curso_activo())
 
 SIN_INFORMACION = "No encuentro esa información en el material."
 
 INSTRUCCION = "Responde usando todo el contexto. Si no alcanza, dilo."
 
 
+def normalizar(texto):
+    """Minúsculas, sin tildes y con la puntuación cambiada por espacios."""
+    texto = unicodedata.normalize("NFKD", texto.lower())
+    texto = "".join(c for c in texto if not unicodedata.combining(c))
+    return " " + re.sub(r"[^a-z0-9_-]+", " ", texto).strip() + " "
+
+
 def recuperar(pregunta):
     """Devuelve los fragmentos del material que sirven a la pregunta."""
-    consulta = pregunta.lower()
+    if config.recuperacion() == "vectorial":
+        from servicio.rag.recuperar import RecuperacionNoDisponible, vectorial
+
+        try:
+            fragmentos = vectorial(pregunta)
+            observabilidad.anotar(recuperacion_activa="vectorial")
+            return fragmentos
+        except RecuperacionNoDisponible as error:
+            # Igual que el respaldo del modelo: solo si alguien lo permitió a
+            # propósito, y siempre a la vista (traza y /salud).
+            if not config.respaldo_permitido():
+                raise
+            observabilidad.anotar(recuperacion_activa="palabras", motivo_respaldo=str(error))
+    else:
+        observabilidad.anotar(recuperacion_activa="palabras")
+    consulta = normalizar(pregunta)
     return [
         {"fuente": e["fuente"], "texto": e["texto"]}
         for e in MANUAL
@@ -39,14 +70,18 @@ def recuperar(pregunta):
     ]
 
 
+def formatear_contexto(fragmentos):
+    """Un fragmento por línea bajo su guion; si es de varias, sigue sangrado."""
+    return "\n".join("- " + f["texto"].replace("\n", "\n  ") for f in fragmentos)
+
+
 def construir_prompt(pregunta, fragmentos):
     """Arma el texto que se le entrega al modelo."""
-    contexto = "\n".join(f"- {f['texto']}" for f in fragmentos)
-    return (
-        f"{INSTRUCCION}\n"
-        f"Contexto:\n{contexto}\n"
-        f"Pregunta: {pregunta}"
-    )
+    return "\n".join([
+        INSTRUCCION,
+        f"Contexto:\n{formatear_contexto(fragmentos)}",
+        f"Pregunta: {pregunta}",
+    ])
 
 
 class ModeloSimulado:
@@ -69,20 +104,60 @@ class ModeloSimulado:
 
 
 def empaquetar(texto, fragmentos):
-    """Devuelve el texto y los documentos, sin repetir."""
+    """Devuelve el texto y los documentos, sin repetir.
+
+    Si el texto es la abstención, no se cita nada: los fragmentos que se
+    recuperaron no respaldan ninguna respuesta.
+    """
     fuentes = []
+    if texto.strip() == SIN_INFORMACION:
+        return texto, fuentes
     for fragmento in fragmentos:
         if fragmento["fuente"] not in fuentes:
             fuentes.append(fragmento["fuente"])
     return texto, fuentes
 
 
-def ejecutar(pregunta, modelo=None):
-    """Une los componentes; cualquier objeto con .generar() sirve de modelo."""
+def ejecutar(pregunta, modelo=None, sesion=None):
+    """Une los componentes; cualquier objeto con .generar() sirve de modelo.
+
+    sesion: identifica la conversación; el modelo real recuerda los turnos
+    anteriores de esa sesión (Bloque 22). La charla (un saludo, un
+    "gracias") no busca en el material.
+    """
     modelo = modelo or ModeloSimulado()
-    fragmentos = recuperar(pregunta)
+    memoria = conversacion.obtener_historial(sesion).messages
+    charla = conversacion.es_charla(normalizar(pregunta))
+    consulta = None if charla else conversacion.consulta_de_busqueda(pregunta, memoria)
+    if charla:
+        fragmentos = []
+    else:
+        with observabilidad.medir("recuperar"):
+            fragmentos = recuperar(consulta)
     exigir(list[Fragmento], fragmentos, "recuperar")
-    prompt = construir_prompt(pregunta, fragmentos)
-    texto = modelo.generar(prompt)
+    if hasattr(modelo, "responder"):
+        # El modelo real arma su propio prompt de LangChain y usa la memoria.
+        texto = modelo.responder(pregunta, fragmentos, sesion)
+    else:
+        texto = modelo.generar(construir_prompt(pregunta, fragmentos))
     exigir(str, texto, "generar")
-    return empaquetar(texto, fragmentos)
+    texto, fuentes = empaquetar(texto, fragmentos)
+    if charla:
+        camino = "charla"
+    elif not fragmentos:
+        camino = "sin_material"
+    elif not fuentes:
+        camino = "abstencion_modelo"
+    else:
+        camino = "respuesta"
+    observabilidad.anotar(**{
+        "camino": camino,
+        "recuperacion": config.recuperacion(),
+        "modelo_activo": getattr(modelo, "nombre", type(modelo).__name__),
+        "pregunta_len": len(pregunta),
+        "memoria_mensajes": len(memoria),
+        "n_fragmentos": len(fragmentos),
+        "fuentes": fuentes,
+        "abstuvo": not fuentes,
+    })
+    return texto, fuentes

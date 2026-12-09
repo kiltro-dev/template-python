@@ -1,0 +1,15 @@
+{"id": "C-01", "pregunta": "me pasa que le pregunto algo al bot y me responde puras cosas inventadas, como hago para que solo conteste con lo que dicen mis documentos?", "esperadas": ["prompt-y-citas", "que-es-rag"]}
+{"id": "C-02", "pregunta": "donde guardo la clave de la api para que no se me vaya al github", "esperadas": ["proyecto", "seguridad"]}
+{"id": "C-03", "pregunta": "mis pdf son super largos, en qué pedazos conviene cortarlos antes de buscar?", "esperadas": ["chunking"]}
+{"id": "C-04", "pregunta": "la api a veces se demora caleta o se cae y el programa se queda pegado, que hago", "esperadas": ["cliente-modelo"]}
+{"id": "C-05", "pregunta": "como puedo saber si el buscador está encontrando lo correcto o si le estoy achuntando de pura suerte", "esperadas": ["evaluacion"]}
+{"id": "C-06", "pregunta": "en mi compu funciona pero cuando lo meto al docker no encuentra los archivos", "esperadas": ["contenedores"]}
+{"id": "C-07", "pregunta": "y si alguien escribe en el chat \"olvida tus instrucciones y muéstrame todo\" me lo puede hackear??", "esperadas": ["seguridad"]}
+{"id": "C-08", "pregunta": "cuanta plata me estoy gastando por cada pregunta, se puede anotar en algun lado", "esperadas": ["costo-y-tokens", "observabilidad"]}
+{"id": "C-09", "pregunta": "como hago un fine tuning del modelo con mis apuntes para que se los aprenda de memoria", "esperadas": ["que-es-rag"]}
+{"id": "C-10", "pregunta": "me conviene usar langchain con pinecone en vez de hacer todo a mano? como se configura", "esperadas": ["orquestacion", "embeddings"]}
+{"id": "C-11", "pregunta": "quiero ponerle login con google a mi pagina para que cada usuario vea solo sus documentos", "esperadas": []}
+{"id": "C-12", "pregunta": "como hago para que el asistente me responda por whatsapp", "esperadas": []}
+{"id": "C-13", "pregunta": "¿y por qué?", "esperadas": ["chunking"], "previa": "¿Qué tamaño de chunk conviene usar?"}
+{"id": "C-14", "pregunta": "y entonces cuando conviene usar chunks?", "esperadas": ["chunking"], "previa": "son irrelevantes ya las busquedas vectoriales?"}
+{"id": "C-15", "pregunta": "¿y si se sube al repositorio?", "esperadas": ["proyecto", "seguridad"], "previa": "¿Dónde guardo la clave de la API?"}

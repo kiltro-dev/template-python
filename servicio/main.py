@@ -1,20 +1,63 @@
 """Capa HTTP: aplicación FastAPI y endpoints (sin lógica de negocio)."""
 
+import contextlib
+import time
 from typing import Annotated
 
-from fastapi import FastAPI, HTTPException, Path
+from fastapi import FastAPI, HTTPException, Path, Request
 from fastapi.responses import JSONResponse
 
-from servicio import config, logica, respaldo
+from servicio import config, errores, logica, observabilidad, respaldo
+from servicio.conversacion import FORMATO_SESION
 from servicio.errores import registrar
-from servicio.esquemas import Consulta, ErrorRespuesta, Leccion, Respuesta
+from servicio.esquemas import (
+    Consulta,
+    Curso,
+    ErrorRespuesta,
+    Leccion,
+    Respuesta,
+)
+from servicio.rag import recuperar
+
+
+@contextlib.asynccontextmanager
+async def ciclo_de_vida(app):
+    observabilidad.configurar()
+    config.recuperacion()  # una configuración inválida no arranca
+    yield
+
 
 app = FastAPI(
-    title="ALINEA",
-    version="0.2.0",
-    description="Tutor con respuestas citadas del material.",
+    title="Lucerna",
+    version="0.3.0",
+    description="Lector de cursos con un tutor que responde citando la lección.",
+    lifespan=ciclo_de_vida,
 )
 registrar(app)
+
+
+@app.middleware("http")
+async def trazar(request: Request, call_next):
+    """Abre la traza, atiende y escribe una línea JSON con lo medido."""
+    inicio = time.perf_counter()
+    trace_id = observabilidad.nuevo_id(request.headers.get("x-request-id"))
+    with observabilidad.traza(trace_id):
+        try:
+            respuesta = await call_next(request)
+        except Exception as error:
+            # El 500 se arma aquí para que también lleve su trace_id.
+            respuesta = await errores.error_interno(request, error)
+        observabilidad.cerrar(
+            _ruta(request), request.method, respuesta.status_code, inicio
+        )
+    respuesta.headers["X-Request-ID"] = trace_id
+    return respuesta
+
+
+def _ruta(request):
+    """La plantilla de la ruta (/lecciones/{leccion_id}), nunca la URL cruda."""
+    ruta = request.scope.get("route")
+    return getattr(ruta, "path", "sin_ruta")
 
 ERRORES = {
     404: {"model": ErrorRespuesta, "description": "El recurso no existe."},
@@ -25,7 +68,8 @@ ERRORES = {
 @app.get("/salud", tags=["sistema"], summary="Comprobar el servicio")
 def salud():
     modelo = "configurado" if config.modelo_configurado() else "sin clave"
-    datos = {"entorno": config.entorno(), "modelo": modelo}
+    modo = config.recuperacion()
+    datos = {"entorno": config.entorno(), "modelo": modelo, "recuperacion": modo}
     try:
         activo = respaldo.elegir_modelo().nombre
     except respaldo.ModeloNoDisponible as error:
@@ -35,20 +79,65 @@ def salud():
             "motivo": str(error),
         }
         return JSONResponse(datos, status_code=503)
+    if modo == "vectorial":
+        motivo = recuperar.motivo_no_disponible()
+        if motivo and config.respaldo_permitido():
+            return {"estado": "ok", "modelo_activo": activo, **datos,
+                    "recuperacion_activa": "palabras", "motivo": motivo}
+        if motivo:
+            datos |= {"estado": "error", "modelo_activo": activo, "motivo": motivo}
+            return JSONResponse(datos, status_code=503)
     return {"estado": "ok", "modelo_activo": activo, **datos}
 
 
 @app.post(
     "/consultas",
     response_model=Respuesta,
+    response_model_exclude_none=True,
     tags=["consultas"],
     summary="Consultar el material",
     responses={422: ERRORES[422]},
 )
 def consultar(consulta: Consulta):
     """Devuelve la respuesta y los documentos que la respaldan."""
-    texto, fuentes = logica.responder(consulta.pregunta)
-    return Respuesta(respuesta=texto, fuentes=fuentes)
+    texto, fuentes = logica.responder(consulta.pregunta, consulta.sesion)
+    return Respuesta(
+        respuesta=texto,
+        fuentes=fuentes,
+        sugerencia=logica.sugerir(consulta.pregunta, texto, consulta.sesion),
+    )
+
+
+@app.delete(
+    "/sesiones/{sesion}",
+    status_code=204,
+    tags=["consultas"],
+    summary="Olvidar una conversación",
+    responses={422: ERRORES[422]},
+)
+def olvidar_sesion(
+    sesion: Annotated[
+        str,
+        Path(
+            pattern=FORMATO_SESION.pattern,
+            description="Identificador de la conversación.",
+            examples=["a3f9c2d1-77be"],
+        ),
+    ],
+):
+    """Borra lo que el servicio recuerda de esa conversación; si no existe, no hace nada."""
+    logica.olvidar(sesion)
+
+
+@app.get(
+    "/curso",
+    response_model=Curso,
+    tags=["lecciones"],
+    summary="Describir el curso",
+)
+def describir_curso():
+    """Título, módulos y lecciones en orden, sin su contenido."""
+    return logica.describir_curso()
 
 
 @app.get(
@@ -63,6 +152,7 @@ def consultar_leccion(
         str,
         Path(
             pattern=r"^[a-z0-9-]+$",
+            max_length=60,
             description="Identificador slug en minúsculas.",
             examples=["chunking"],
         ),

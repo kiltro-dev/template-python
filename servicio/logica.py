@@ -1,35 +1,55 @@
 """Funcionalidad del servicio, sin nada de HTTP.
 
 Las consultas las resuelve la cadena de `servicio/cadena.py` (Bloque 39)
-con el modelo que elige `servicio/respaldo.py` (Bloque 41); aquí quedan
-la delegación y las lecciones, simuladas por ahora (H1).
+con el modelo que elige `servicio/respaldo.py` (Bloque 41). Las lecciones
+salen del corpus (`servicio/corpus.py`), la misma fuente que usa el bot.
 """
 
-from servicio import cadena, respaldo
-
-LECCIONES = {
-    "chunking": {
-        "titulo": "Chunking: partir texto para RAG",
-        "md": (
-            "# Chunking\n\n"
-            "Usa chunks de 200 caracteres con solapamiento de 30. "
-            "Cada chunk lleva su fuente para poder citarla."
-        ),
-    },
-    "embeddings": {
-        "titulo": "Embeddings: significado en vectores",
-        "md": (
-            "# Embeddings\n\n"
-            "Los embeddings son vectores que capturan el significado. "
-            "Textos parecidos quedan cerca en ese espacio."
-        ),
-    },
-}
+from servicio import cadena, conversacion, corpus, observabilidad, respaldo
 
 
-def responder(pregunta):
+def construir_lecciones(curso):
+    """{id: {titulo, md}} para cada lección del curso."""
+    return {
+        leccion.id: {"titulo": leccion.metadatos.titulo, "md": leccion.markdown}
+        for leccion in curso.lecciones
+    }
+
+
+LECCIONES = construir_lecciones(corpus.curso_activo())
+
+
+def responder(pregunta, sesion=None):
     """Devuelve (texto, [fuentes]) para una pregunta en lenguaje natural."""
-    return cadena.ejecutar(pregunta, respaldo.elegir_modelo())
+    return cadena.ejecutar(pregunta, respaldo.elegir_modelo(), sesion)
+
+
+def olvidar(sesion):
+    """Borra la memoria de una conversación (Bloque 22)."""
+    return conversacion.borrar(sesion)
+
+
+def sugerir(pregunta, texto, sesion=None):
+    """Mensaje que acompaña a una abstención, o None.
+
+    La respuesta sigue siendo la frase de "no encuentro" (RF-03); esto solo
+    orienta, y si falla la consulta no se pierde. Lo que se le dice al
+    estudiante queda en la memoria como lo que el tutor respondió.
+    """
+    if texto != cadena.SIN_INFORMACION:
+        return None
+    try:
+        orientar = getattr(respaldo.elegir_modelo(), "sugerir", None)
+        if orientar is None:
+            return None
+        curso = corpus.curso_activo()
+        titulos = [leccion.metadatos.titulo for leccion in curso.lecciones]
+        mensaje = orientar(pregunta, curso, titulos, sesion)
+    except Exception as error:  # la sugerencia es un extra: nunca tumba la consulta
+        observabilidad.anotar(sugerencia_fallo=type(error).__name__)
+        return None
+    observabilidad.anotar(sugirio=bool(mensaje))
+    return mensaje or None
 
 
 def obtener_leccion(leccion_id):
@@ -38,3 +58,29 @@ def obtener_leccion(leccion_id):
     if entrada is None:
         return None
     return {"titulo": entrada["titulo"], "md": entrada["md"]}
+
+
+def describir_curso():
+    """Título, módulos y el índice de lecciones (sin su contenido)."""
+    curso = corpus.curso_activo()
+    modulos = []
+    for modulo in curso.modulos:
+        lecciones = [
+            {
+                "id": l.id,
+                "titulo": l.metadatos.titulo,
+                "orden": l.metadatos.orden,
+                "resumen": l.metadatos.resumen,
+            }
+            for l in curso.lecciones
+            if l.metadatos.modulo == modulo.id
+        ]
+        modulos.append({"id": modulo.id, "titulo": modulo.titulo, "lecciones": lecciones})
+    return {
+        "id": curso.id,
+        "titulo": curso.titulo,
+        "subtitulo": curso.subtitulo,
+        "descripcion": curso.descripcion,
+        "portada": curso.portada or curso.lecciones[0].id,
+        "modulos": modulos,
+    }

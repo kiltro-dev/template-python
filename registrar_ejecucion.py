@@ -44,11 +44,11 @@ COMPONENTES = [
     (
         "Interfaz web",
         "real",
-        "contenedor alinea/interfaz",
+        "contenedor lucerna/interfaz",
     ),
-    ("API", "real", "contenedor alinea/api"),
-    ("Recuperación", "simulado", "manual en memoria (cadena.py)"),
-    ("Lecciones", "simulado", "LECCIONES en logica.py"),
+    ("API", "real", "contenedor lucerna/api"),
+    ("Recuperación", "real", "palabras clave sobre corpus/con-fuente"),
+    ("Lecciones", "real", "corpus/con-fuente (servicio/corpus.py)"),
 ]
 
 DETALLE_MODELO = {
