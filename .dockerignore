@@ -12,3 +12,4 @@ vectorstore
 node_modules
 chrome-headless-shell
 .pytest_cache
+indice

@@ -1,18 +1,23 @@
-name: alinea
+name: lucerna
 services:
   api:
     build: .
-    image: alinea/api:0.2
+    image: lucerna/api:0.3
     environment:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       ENTORNO: ${ENTORNO:-desarrollo}
       MODELO: ${MODELO:-simulado}
       PERMITIR_RESPALDO: ${PERMITIR_RESPALDO:-0}
+      RECUPERACION: ${RECUPERACION:-palabras}
+    volumes:
+      # Índice vectorial generado con `python -m servicio.rag.indice`;
+      # solo lectura: el servicio nunca lo reconstruye.
+      - ./indice:/app/indice:ro
     ports:
       - "8000:8000"
   interfaz:
     build: ./interfaz
-    image: alinea/interfaz:0.1
+    image: lucerna/interfaz:0.2
     environment:
       API_URL: http://api:8000
     ports:
