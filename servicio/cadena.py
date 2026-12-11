@@ -128,8 +128,9 @@ def ejecutar(pregunta, modelo=None, sesion=None):
     modelo = modelo or ModeloSimulado()
     memoria = conversacion.obtener_historial(sesion).messages
     charla = conversacion.es_charla(normalizar(pregunta))
-    consulta = None if charla else conversacion.consulta_de_busqueda(pregunta, memoria)
-    if charla:
+    sin_tema = not charla and conversacion.es_seguimiento_sin_tema(pregunta, memoria)
+    consulta = None if (charla or sin_tema) else conversacion.consulta_de_busqueda(pregunta, memoria)
+    if charla or sin_tema:
         fragmentos = []
     else:
         with observabilidad.medir("recuperar"):
