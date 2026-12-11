@@ -1,0 +1,40 @@
+/* ---------- Tamaño del chat (escritorio): normal, maximizado u oculto ----------
+   Se elige con los botones de la cabecera del chat y se recuerda entre visitas (data-chat en <html>).
+   En el móvil el chat sigue bajo la lección y estos modos no se aplican. */
+@media (min-width: 821px) {
+  .chat-boton { display: inline-grid; }
+  .marco { transition: grid-template-columns .25s ease; }
+
+  /* Maximizado: la lección queda a la izquierda y el chat toma la mitad de la pantalla (su tope), incluido
+     el espacio de "En esta lección"; el menú de lecciones se pliega (ver abajo). El chat se puede achicar, no agrandar. */
+  html[data-chat="max"] .marco { grid-template-columns: minmax(0, 1fr) min(var(--ancho-chat-max, 50vw), 50vw); max-width: none; }
+  html[data-chat="max"] .indice { display: none; }
+  html[data-chat="max"] .contenido { padding: 28px 28px 48px; border-right: 1px solid var(--borde); }
+  html[data-chat="max"] .mensaje { font-size: clamp(15px, .25vw + 13px, 17px); max-width: 80%; }
+
+  /* Plegado automático del menú: el chat ya ocupa casi todo lo que puede expandirse */
+  html[data-menu="plegado"] .marco { grid-template-columns: minmax(0, 1fr) min(var(--ancho-chat, clamp(320px, 24vw, 440px)), 50vw); }
+
+  /* Minimizado: el chat se esconde, queda "En esta lección" y el botón flotante */
+  html[data-chat="oculto"] .marco { grid-template-columns: min(var(--ancho-barra, clamp(250px, 17vw, 310px)), 30vw) minmax(0, 1fr) clamp(210px, 15vw, 270px); }
+  html[data-chat="oculto"] .chat { display: none; }
+  html[data-chat="oculto"] .indice ol { max-height: none; }
+  html[data-chat="oculto"] .ir-al-chat { display: inline-flex; align-items: center; position: fixed; right: 22px; bottom: 22px; z-index: 15; padding: 12px 20px; border-radius: 99px; background: var(--agua); color: var(--papel); font-weight: 600; text-decoration: none; box-shadow: var(--sombra); }
+  html[data-chat="oculto"] .ir-al-chat:hover { filter: brightness(1.08); }
+  html[data-chat="oculto"] .ir-al-chat.oculto { display: inline-flex; }
+
+}
+@media (min-width: 1181px) {
+  /* Menú plegado (por el chat grande o maximizado): vuelve el botón de hamburguesa, igual que en pantallas chicas */
+  html[data-menu="plegado"] .menu, html[data-chat="max"] .menu { display: inline-grid; }
+  html[data-menu="plegado"] .barra, html[data-chat="max"] .barra {
+    position: fixed; z-index: 30; left: 0; top: var(--cabecera); width: min(320px, 88vw);
+    background: var(--papel); box-shadow: var(--sombra); transform: translateX(-105%); transition: transform .2s, visibility .2s; visibility: hidden;
+  }
+  html[data-menu="plegado"] body.barra-abierta .barra, html[data-chat="max"] body.barra-abierta .barra { transform: none; visibility: visible; }
+}
+@media (min-width: 821px) and (max-width: 1180px) {
+  html[data-chat="max"] .marco { grid-template-columns: minmax(0, 1fr) min(var(--ancho-chat-max, 50vw), 50vw); }
+  html[data-menu="plegado"] .marco { grid-template-columns: minmax(0, 1fr) min(var(--ancho-chat, clamp(300px, 32vw, 400px)), 50vw); }
+  html[data-chat="oculto"] .marco { grid-template-columns: minmax(0, 1fr) 220px; }
+}

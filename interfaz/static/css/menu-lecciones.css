@@ -1,0 +1,17 @@
+/* ---------- Barra lateral ---------- */
+.progreso[data-total="0"] { display: none; }
+.progreso { margin: 0 6px 18px; font-size: 13px; color: var(--tinta-suave); }
+.progreso-barra { height: 6px; border-radius: 99px; background: var(--superficie-2); margin-top: 6px; overflow: hidden; }
+.progreso-barra span { display: block; height: 100%; width: 0; background: var(--agua); transition: width .3s; }
+.modulo h3 { font: 600 11px/1.4 var(--f-texto); text-transform: uppercase; letter-spacing: .08em; color: var(--tinta-suave); margin: 18px 8px 6px; }
+.modulo ol { list-style: none; margin: 0; padding: 0; }
+.modulo a {
+  display: grid; grid-template-columns: 26px 1fr 14px; gap: 6px; align-items: baseline;
+  padding: 6px 8px; border-radius: 8px; color: var(--tinta); text-decoration: none; font-size: 14px; line-height: 1.35;
+}
+.modulo a:hover { background: var(--superficie-2); }
+.modulo a[aria-current="page"] { background: var(--agua-fondo); color: var(--tinta); font-weight: 600; }
+.modulo .num { font: 12px var(--f-codigo); color: var(--tinta-suave); }
+.modulo .estado::before { content: ""; }
+.modulo a.visto .estado::before { content: "•"; color: var(--tinta-suave); }
+.modulo a.completada .estado::before { content: "✓"; color: var(--agua); font-weight: 700; }

@@ -1,0 +1,26 @@
+/* ---------- Animaciones ---------- */
+@keyframes entrar { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes aparecer { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes velo { from { opacity: 0; } to { opacity: 1; } }
+@keyframes surgir { from { opacity: 0; transform: translateY(-10px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes brotar { from { opacity: 0; transform: scale(.7) translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes puntos { to { width: 1.1em; } }
+@keyframes latido { 0%, 100% { transform: none; } 50% { transform: scale(1.06); } }
+.leccion { animation: entrar .4s ease-out both; }
+.chat { animation: entrar .45s .08s ease-out both; }
+.barra .modulo a { transition: background .15s, transform .15s; }
+.barra .modulo a:hover { transform: translateX(3px); }
+.mensaje { animation: aparecer .28s ease-out both; }
+.mensaje.pensando::after { content: "…"; display: inline-block; width: 0; overflow: hidden; vertical-align: bottom; animation: puntos 1.2s steps(4, end) infinite; }
+.cita { transition: transform .15s, border-color .15s, background .15s; }
+.cita:hover { transform: translateY(-1px); }
+.boton, .chat-boton, .boton-icono { transition: filter .15s, transform .12s, background .15s, color .15s; }
+.boton:active, .chat-boton:active, .boton-icono:active { transform: scale(.94); }
+.copiar { transition: opacity .15s, background .15s, transform .12s; }
+.copiar:active { transform: scale(.94); }
+.buscador:not([hidden]) { animation: velo .16s ease-out both; }
+.buscador:not([hidden]) .buscador-caja { animation: surgir .2s ease-out both; }
+.ir-al-chat { animation: brotar .3s cubic-bezier(.2, .9, .3, 1.3) both; }
+.ir-al-chat:hover { animation: latido .6s ease-in-out; }
+.cabecera, .barra, .lateral, .chat, .mensaje.tutor, .formulario textarea, .bloque-codigo, .paginacion a { transition: background-color .3s, border-color .3s, color .3s, box-shadow .15s, transform .15s; }
+.progreso-barra span { transition: width .6s cubic-bezier(.2, .8, .2, 1); }

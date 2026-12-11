@@ -1,0 +1,10 @@
+/* ---------- Divisores arrastrables ---------- */
+.divisor { display: none; position: fixed; top: var(--cabecera); bottom: 0; width: 12px; margin-left: -6px; z-index: 12; cursor: col-resize; touch-action: none; }
+.divisor::after { content: ""; position: absolute; left: 5px; top: 0; bottom: 0; width: 2px; border-radius: 2px; background: transparent; transition: background .18s; }
+.divisor-asa { position: absolute; left: 2px; top: 50%; width: 8px; height: 44px; margin-top: -22px; border-radius: 99px; border: 1px solid var(--borde); background: var(--superficie); box-shadow: var(--sombra); opacity: 0; transform: scaleY(.6); transition: opacity .18s, transform .18s; }
+.divisor-asa::before { content: ""; position: absolute; left: 2px; right: 2px; top: 14px; bottom: 14px; border-left: 1px solid var(--tinta-suave); border-right: 1px solid var(--tinta-suave); opacity: .6; }
+.divisor:hover::after, .divisor:focus-visible::after, .divisor.activo::after { background: var(--agua); }
+.divisor:hover .divisor-asa, .divisor:focus-visible .divisor-asa, .divisor.activo .divisor-asa { opacity: 1; transform: none; }
+.divisor:focus-visible { outline: none; }
+html.arrastrando, html.arrastrando * { cursor: col-resize !important; user-select: none !important; }
+html.arrastrando .marco { transition: none !important; }

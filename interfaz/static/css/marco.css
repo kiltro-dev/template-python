@@ -1,0 +1,11 @@
+/* ---------- Marco de tres columnas ---------- */
+.marco {
+  display: grid; grid-template-columns: min(var(--ancho-barra, clamp(250px, 17vw, 310px)), 30vw) minmax(0, 1fr) min(var(--ancho-chat, clamp(320px, 24vw, 440px)), 50vw);
+  max-width: 2200px; margin: 0 auto; align-items: start;
+}
+.barra, .lateral {
+  position: sticky; top: var(--cabecera); height: calc(100vh - var(--cabecera));
+  overflow-y: auto; overscroll-behavior: contain;
+}
+.barra { padding: 20px 14px 40px 18px; border-right: 1px solid var(--borde); }
+.lateral { padding: 20px 18px; border-left: 1px solid var(--borde); display: flex; flex-direction: column; gap: 18px; }

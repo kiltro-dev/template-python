@@ -1,0 +1,7 @@
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+@media print {
+  .cabecera, .barra, .lateral, .ir-al-chat, .completar, .paginacion { display: none !important; }
+  .marco { display: block; }
+}

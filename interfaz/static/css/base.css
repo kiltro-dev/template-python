@@ -1,0 +1,65 @@
+/* Lucerna · lector de cursos con tutor que cita.
+   Paleta "agua y tinta": papel cálido, tinta azul pizarra, agua (teal)
+   para lo interactivo y terracota para las citas. */
+
+@font-face { font-family: "Inter"; src: url("../fuentes/inter.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("../fuentes/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+:root {
+  --papel: #F6F1E7;
+  --superficie: #FFFDF8;
+  --superficie-2: #EFE8DA;
+  --tinta: #1F2A33;
+  --tinta-suave: #4F5B66;
+  --borde: #E0D6C3;
+  --agua: #0E6E73;
+  --agua-fondo: #DCEDEB;
+  --cita: #A8432B;
+  --cita-fondo: #F6E3DA;
+  --codigo-fondo: #1F2A33;
+  --codigo-tinta: #EDE6D8;
+  --sombra: 0 1px 2px rgb(31 42 51 / .06), 0 8px 24px rgb(31 42 51 / .06);
+  --f-texto: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-titulo: "Iowan Old Style", "Palatino Linotype", Palatino, Charter, Georgia, serif;
+  --f-codigo: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --radio: 10px;
+  --cabecera: 56px;
+  color-scheme: light;
+}
+
+/* Oscuro: lo pide el sistema (salvo que se elija claro) o el botón. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) {
+    --papel: #131517; --superficie: #1B1E21; --superficie-2: #25292D;
+    --tinta: #E9E6DF; --tinta-suave: #A0A6AB; --borde: #30353A;
+    --agua: #67C7C0; --agua-fondo: #183432; --cita: #F2A98B; --cita-fondo: #3A2A24;
+    --codigo-fondo: #0D0F11; --codigo-tinta: #E9E6DF;
+    --sombra: 0 1px 2px rgb(0 0 0 / .3), 0 8px 24px rgb(0 0 0 / .25);
+    color-scheme: dark;
+  }
+}
+:root[data-tema="oscuro"] {
+  --papel: #131517; --superficie: #1B1E21; --superficie-2: #25292D;
+  --tinta: #E9E6DF; --tinta-suave: #A0A6AB; --borde: #30353A;
+  --agua: #67C7C0; --agua-fondo: #183432; --cita: #F2A98B; --cita-fondo: #3A2A24;
+  --codigo-fondo: #0D0F11; --codigo-tinta: #E9E6DF;
+  --sombra: 0 1px 2px rgb(0 0 0 / .3), 0 8px 24px rgb(0 0 0 / .25);
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-padding-top: calc(var(--cabecera) + 16px); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--papel); color: var(--tinta);
+  font: 16px/1.65 var(--f-texto); overflow-x: hidden;
+}
+a { color: var(--agua); text-underline-offset: 2px; }
+svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+kbd { font: 11px var(--f-codigo); border: 1px solid var(--borde); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; color: var(--tinta-suave); }
+:focus-visible { outline: 2px solid var(--agua); outline-offset: 2px; border-radius: 4px; }
+.visualmente-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.saltar { position: absolute; left: -999px; top: 8px; z-index: 50; background: var(--superficie); padding: 8px 12px; border-radius: 6px; }
+.saltar:focus { left: 8px; }
+
+::placeholder { color: var(--tinta-suave); opacity: 1; }
+@media (hover: none) { .copiar { opacity: 1; } }

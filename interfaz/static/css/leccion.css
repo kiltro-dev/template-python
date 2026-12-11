@@ -1,0 +1,51 @@
+/* ---------- Lección ---------- */
+.contenido { min-width: 0; padding: 36px clamp(16px, 5vw, 64px) 64px; }
+.leccion { max-width: 74ch; margin: 0 auto; }
+.antetitulo { margin: 0 0 6px; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--agua); }
+.leccion h1 { font: 600 clamp(28px, 4vw, 40px)/1.15 var(--f-titulo); margin: 0 0 14px; letter-spacing: -.2px; }
+.resumen { font-size: 18px; color: var(--tinta-suave); margin: 0 0 24px; border-left: 3px solid var(--cita); padding-left: 14px; }
+.cuerpo h2 { font: 600 24px/1.25 var(--f-titulo); margin: 40px 0 12px; padding-top: 8px; }
+.cuerpo h3 { font-size: 18px; margin: 28px 0 8px; }
+.cuerpo p, .cuerpo li { overflow-wrap: anywhere; }
+.cuerpo code { font: .88em var(--f-codigo); background: var(--superficie-2); padding: .1em .35em; border-radius: 5px; }
+.bloque-codigo { margin: 16px 0; border-radius: var(--radio); overflow: hidden; background: var(--codigo-fondo); border: 1px solid rgb(255 255 255 / .08); }
+.codigo-barra { display: flex; align-items: center; justify-content: space-between; min-height: 32px; padding: 2px 6px 2px 14px; background: rgb(255 255 255 / .05); border-bottom: 1px solid rgb(255 255 255 / .08); font: 600 11px var(--f-texto); letter-spacing: .08em; text-transform: uppercase; color: rgb(237 230 216 / .6); }
+.copiar { font: 500 12px var(--f-texto); letter-spacing: 0; text-transform: none; padding: 4px 10px; border-radius: 6px; border: 0; background: none; color: var(--codigo-tinta); cursor: pointer; opacity: .75; }
+.copiar:hover, .copiar:focus-visible { opacity: 1; background: rgb(255 255 255 / .1); }
+.cuerpo pre { margin: 0; background: transparent; color: var(--codigo-tinta); padding: 14px 18px; overflow-x: auto; font-size: 13.5px; line-height: 1.55; max-width: 100%; }
+.tk-c { color: #7F8C98; font-style: italic; } .tk-s { color: #A8D5A2; } .tk-n { color: #F2B880; } .tk-k { color: #86B7F0; }
+.tk-b { color: #E6C07B; } .tk-f { color: #8FD3C8; } .tk-d { color: #D8A0DF; } .tk-v { color: #F2A98B; }
+.cuerpo pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+.cuerpo table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: 14.5px; margin: 16px 0; }
+.cuerpo th, .cuerpo td { border: 1px solid var(--borde); padding: 7px 10px; text-align: left; vertical-align: top; }
+.cuerpo th { background: var(--superficie-2); }
+.cuerpo blockquote { margin: 16px 0; padding: 4px 16px; border-left: 3px solid var(--agua); background: var(--superficie); border-radius: 0 8px 8px 0; }
+.cuerpo h2:target, .cuerpo h3:target { animation: destello 1.6s ease-out; }
+@keyframes destello { from { background: var(--cita-fondo); } to { background: transparent; } }
+.aviso { border: 1px solid var(--borde); background: var(--superficie); border-radius: var(--radio); padding: 4px 16px; margin: 16px 0; }
+
+.completar { margin: 40px 0 16px; }
+.boton {
+  font: 600 14px var(--f-texto); padding: 9px 16px; border-radius: 8px; border: 1px solid var(--agua);
+  background: var(--agua); color: var(--papel); cursor: pointer;
+}
+.boton:hover { filter: brightness(1.08); }
+.boton[aria-pressed="true"] { background: transparent; color: var(--agua); }
+.boton:disabled { opacity: .6; cursor: progress; }
+.paginacion { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--borde); }
+.paginacion a {
+  position: relative; display: flex; flex-direction: column; gap: 3px; padding: 14px 54px 14px 18px; min-width: 0;
+  border: 1px solid var(--borde); border-radius: 12px; background: var(--superficie); color: var(--tinta); text-decoration: none;
+  transition: border-color .15s, transform .15s, box-shadow .15s;
+}
+.paginacion a::after {
+  content: "\2192"; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--agua-fondo); color: var(--agua); font-size: 15px; transition: background .15s, color .15s;
+}
+.paginacion .previa { padding: 14px 18px 14px 54px; }
+.paginacion .previa::after { content: "\2190"; right: auto; left: 14px; }
+.paginacion a:hover { border-color: var(--agua); box-shadow: var(--sombra); transform: translateY(-1px); }
+.paginacion a:hover::after { background: var(--agua); color: var(--papel); }
+.paginacion small { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--agua); }
+.paginacion span { font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.paginacion .siguiente { grid-column: 2; text-align: right; }

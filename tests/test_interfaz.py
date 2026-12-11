@@ -162,7 +162,7 @@ def test_la_pagina_pregunta_por_post_sin_poner_la_pregunta_en_la_url(api_en_memo
     assert r.status_code == 200
     assert r.json()["fuentes"] == ["chunking.md"]
     assert r.headers["X-Request-ID"] == "traza-de-prueba-02"
-    js = pagina.get("/static/lucerna.js").text
+    js = pagina.get("/static/js/componentes/chat/chat.js").text  # el chat vive en su propio módulo
     assert 'method: "POST"' in js
     assert "/preguntar?texto=" not in js
 

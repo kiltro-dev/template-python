@@ -12,7 +12,11 @@
     var t = localStorage.getItem("lucerna-tema");
     if (t === "claro" || t === "oscuro") document.documentElement.dataset.tema = t;
     var m = localStorage.getItem("lucerna-chat-modo");  // tamaño del chat, antes de pintar
-    if (m === "ancho" || m === "completo" || m === "oculto") document.documentElement.dataset.chat = m;
+    if (m === "max" || m === "oculto") document.documentElement.dataset.chat = m;
+    ["chat", "chat-max", "barra"].forEach(function (n) {  // anchos elegidos arrastrando los divisores
+      var v = Number(localStorage.getItem("lucerna-ancho-" + n));
+      if (v >= 200 && v <= 1600) document.documentElement.style.setProperty("--ancho-" + n, v + "px");
+    });
   })();
 </script>
 </head>
@@ -80,18 +84,15 @@
           <h2 id="chat-titulo">Chat</h2>
           <span class="chat-acciones">
             <button type="button" id="borrar-chat" class="borrar-chat" hidden>Borrar chat</button>
-            <button type="button" class="chat-boton" data-modo-chat="ancho" aria-pressed="false" title="Ampliar el chat">
-              <svg viewBox="0 0 24 24"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg><span class="visualmente-oculto">Ampliar el chat</span>
-            </button>
-            <button type="button" class="chat-boton" data-modo-chat="completo" aria-pressed="false" title="Chat a pantalla completa">
-              <svg viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><span class="visualmente-oculto">Chat a pantalla completa</span>
+            <button type="button" class="chat-boton" data-modo-chat="max" aria-pressed="false" title="Maximizar el chat (usa también el espacio de «En esta lección»)">
+              <svg viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><span class="visualmente-oculto">Maximizar el chat</span>
             </button>
             <button type="button" class="chat-boton" data-modo-chat="oculto" title="Minimizar el chat">
               <svg viewBox="0 0 24 24"><path d="M13 17l5-5-5-5M6 17l5-5-5-5"/></svg><span class="visualmente-oculto">Minimizar el chat</span>
             </button>
           </span>
         </div>
-        <p>Pregúntale al tutor. Responde solo con el curso y cita la lección.</p>
+        <p>Pregúntale al tutor. Se apoya en el curso y cita la lección; si añade conocimiento general, lo avisa.</p>
       </header>
       <ol id="mensajes" class="mensajes" aria-live="polite"></ol>
       <form id="formulario" class="formulario">
@@ -117,6 +118,6 @@
 </div>
 
 <script id="datos-curso" type="application/json">$datos_curso</script>
-<script src="/static/lucerna.js" defer></script>
+<script type="module" src="/static/lucerna.js"></script>
 </body>
 </html>
