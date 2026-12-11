@@ -29,6 +29,9 @@ def olvidar(sesion):
     return conversacion.borrar(sesion)
 
 
+FALLO_DE_LA_SUGERENCIA = "Ahora no pude responderte. Inténtalo de nuevo en un momento."
+
+
 def sugerir(pregunta, texto, sesion=None):
     """Mensaje que acompaña a una abstención, o None.
 
@@ -47,7 +50,9 @@ def sugerir(pregunta, texto, sesion=None):
         mensaje = orientar(pregunta, curso, titulos, sesion)
     except Exception as error:  # la sugerencia es un extra: nunca tumba la consulta
         observabilidad.anotar(sugerencia_fallo=type(error).__name__)
-        return None
+        # Sin esto el estudiante vería "No encuentro esa información", igual que una abstención
+        # real, aunque lo que falló fue el servicio (cuota, red). Se le dice qué pasó.
+        return FALLO_DE_LA_SUGERENCIA
     observabilidad.anotar(sugirio=bool(mensaje))
     return mensaje or None
 

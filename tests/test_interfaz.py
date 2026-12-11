@@ -206,3 +206,8 @@ def test_borrar_chat_pide_al_servicio_que_olvide_la_sesion(monkeypatch):
     assert r.status_code == 204
     assert pedidos == [("DELETE", interfaz.API_URL + "/sesiones/sesion-de-prueba-01")]
     assert pagina.delete("/olvidar/x").status_code == 422
+
+
+def test_el_chat_acepta_respuestas_cortas_como_ok_sin_cambiar_el_contrato():
+    js = pagina.get("/static/js/componentes/chat/chat.js").text
+    assert "+ \".\"" in js and "Escribe al menos 3 caracteres." in js

@@ -147,6 +147,9 @@ if (formulario) {
     ev.preventDefault();
     if (ocupado) return; // la pregunta queda en el campo hasta que termine la anterior
     var texto = pregunta.value;
+    // La API pide 3 caracteres como mínimo (contrato de la lección). Una respuesta corta de verdad
+    // ("ok", "si", "no") se envía con un punto y dice lo mismo; lo que no es texto ("?", "..") no.
+    if (texto.trim().length < 3 && /[a-zA-ZÀ-ÿ0-9]/.test(texto.trim())) texto = texto.trim() + ".";
     if (texto.trim().length < 3) {
       agregar({ clase: "tutor error", texto: "Escribe al menos 3 caracteres." });
       return;

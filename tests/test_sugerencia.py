@@ -56,12 +56,22 @@ def test_el_modelo_simulado_no_agrega_el_campo(monkeypatch):
     assert r.json() == {"respuesta": cadena.SIN_INFORMACION, "fuentes": []}
 
 
-@pytest.mark.parametrize("falla", [ModeloQueOrienta(error=RuntimeError("x")), ModeloQueOrienta(texto="")])
-def test_si_la_sugerencia_falla_la_consulta_responde_igual(modelo, falla):
-    modelo(falla)
+def test_si_la_sugerencia_devuelve_vacio_la_consulta_responde_igual(modelo):
+    modelo(ModeloQueOrienta(texto=""))
     r = cliente.post("/consultas", json=FUERA)
     assert r.status_code == 200
     assert r.json() == {"respuesta": cadena.SIN_INFORMACION, "fuentes": []}
+
+
+def test_si_la_sugerencia_falla_se_avisa_sin_tumbar_la_consulta(modelo):
+    """Un fallo del servicio no se disfraza de "no encuentro": se le dice al estudiante."""
+    modelo(ModeloQueOrienta(error=RuntimeError("cuota agotada")))
+    r = cliente.post("/consultas", json=FUERA)
+    assert r.status_code == 200
+    cuerpo = r.json()
+    assert cuerpo["respuesta"] == cadena.SIN_INFORMACION and cuerpo["fuentes"] == []
+    assert "no pude responderte" in cuerpo["sugerencia"]
+    assert "cuota" not in cuerpo["sugerencia"]  # el detalle técnico no llega al estudiante
 
 
 def test_la_sugerencia_recibe_la_sesion(modelo):
