@@ -51,29 +51,59 @@ La interfaz muestra la lección y, a su lado, el chat con el tutor: cada respues
 
 ## Requisitos
 
-- Docker con Compose. Comprueba con `docker compose version`.
+- Docker con Compose, para la forma rápida de arrancar. Comprueba con `docker compose version`.
 - Los puertos 8000 y 8080 libres en tu equipo.
-- Opcional, para probar sin Docker: Python 3.12 o superior (la misma versión que usa la imagen) y las librerías de `requirements-dev.txt`.
+- Opcional, para desarrollar o ejecutar las pruebas sin Docker: Python 3.12 o superior (la misma versión que usa la imagen) y las librerías de `requirements-dev.txt`.
 - Opcional, para el modelo real: una clave de [Google AI Studio](https://aistudio.google.com/apikey).
 
-## Instalación para desarrollo
+## Cómo arrancar
 
-Solo hace falta para ejecutar las pruebas o arrancar el servicio sin Docker. Clona el repositorio y, desde su raíz, ejecuta:
+Hay dos formas de arrancar Lucerna. La más rápida solo necesita Docker y es la que se describe aquí: no hace falta instalar Python ni configurar nada. La otra, pensada para desarrollar o ejecutar las pruebas, necesita un entorno de Python y está en [Instalación para desarrollo](#instalación-para-desarrollo).
+
+Desde la raíz del repositorio:
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements-dev.txt
+docker compose up -d --build
 ```
 
-En Windows, la activación es `.venv\Scripts\activate`. Instala `requirements-dev.txt` y no `requirements.txt`: el segundo solo trae lo que necesita la imagen de la API, sin pytest ni las librerías del tutor.
+Cuando termine, los servicios quedan disponibles en estas direcciones:
+
+- API y su documentación: http://127.0.0.1:8000/docs
+- Interfaz web: http://127.0.0.1:8080
+
+Por omisión Lucerna usa un modelo simulado y no necesita clave. Para activar el modelo real, ver [Configuración](#configuración).
+
+## Cómo comprobar que funciona
+
+1. `docker compose ps` debe mostrar `api` e `interfaz` en `healthy`.
+2. Abre http://127.0.0.1:8080/?leccion=chunking para ver la lección chunking. En el chat, pregunta qué tamaño de chunk usar: la respuesta cita la lección de chunking (fuente chunking.md).
+3. Desde la terminal, `curl http://127.0.0.1:8000/salud` debe devolver `"estado":"ok"`. Con `MODELO=simulado` el modelo activo es el simulado, y `"modelo":"sin clave"` es el valor esperado: indica que no hay clave, no un error.
+4. Una consulta directa a la API, con la cabecera `Content-Type`, devuelve la respuesta con su fuente:
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/consultas -H "Content-Type: application/json" -d '{"pregunta": "¿Qué tamaño de chunk usar?"}'
+```
+
+   La respuesta trae `"fuentes":["chunking.md"]`. Si falta la cabecera, el error habla de un objeto inválido y no del problema real.
+5. Opcional: `python verificar_stack.py` levanta la composición, ejecuta siete comprobaciones y termina con «7 de 7 comprobaciones cumplidas». Al final la apaga (`docker compose down`): si después quieres seguir usando la interfaz, vuelve a ejecutar `docker compose up -d --build`.
+6. Opcional: `python buscar_secretos.py lucerna/api:0.3` revisa el repositorio y la imagen de la API, y termina con «5 de 5 comprobaciones cumplidas». Para la interfaz, usa `lucerna/interfaz:0.2`. Sin argumento no revisa ninguna imagen: SEC-5 dice «sin imagen indicada: no se reviso».
+
+## Cómo detener
+
+```bash
+docker compose down
+```
+
+Sin Docker, detén cada proceso con Ctrl+C.
 
 ## Configuración
 
-1. Copia el archivo de ejemplo: `cp .env.example .env`
-2. Completa los valores en `.env`. El archivo `.env` no se sube a git.
+Para probar Lucerna no hace falta configurar nada: todas las variables tienen valor por omisión y `docker compose up` arranca sin archivo `.env`. Para cambiar algo, por ejemplo activar el modelo real:
 
-Todas las variables tienen valor por omisión, de modo que el servicio arranca con el archivo tal como viene:
+1. Copia el archivo de ejemplo: `cp .env.example .env`
+2. Completa en `.env` los valores que quieras cambiar. El archivo `.env` no se sube a git.
+
+Las variables disponibles son estas:
 
 - `GEMINI_API_KEY` (secreto): clave de la API de Gemini. Puede quedar vacía: el servicio arranca y `/salud` dice «sin clave».
 - `ENTORNO` (configuración): `desarrollo` o `produccion`. Por omisión, `desarrollo`.
@@ -90,20 +120,28 @@ Todas las variables tienen valor por omisión, de modo que el servicio arranca c
 
 En `.env.example` las opcionales vienen comentadas: descomenta solo la que quieras cambiar. Una variable opcional vacía vale lo mismo que ausente.
 
-## Cómo arrancar
+> [!WARNING]
+> Con los valores por omisión el modelo es simulado: responde copiando pasajes del curso, no con una IA real. Para usar el modelo real define `MODELO=real` y `GEMINI_API_KEY`.
 
-Con Docker:
+**Cuándo se aplican los valores.** Los valores del `.env` no se guardan en la imagen de Docker: Compose los lee al arrancar los servicios y se los pasa al contenedor.
+
+- Da igual crear el `.env` antes o después de `--build`; solo tiene que existir cuando ejecutes `docker compose up`.
+- Si lo cambias con los servicios ya arrancados, ejecuta de nuevo `docker compose up -d`: recrea el contenedor con los valores nuevos. `docker compose restart` **no** los recarga, porque reinicia el mismo contenedor con los valores anteriores.
+- `--build` solo hace falta si cambias el código o el corpus, que sí van dentro de la imagen.
+
+## Instalación para desarrollo
+
+Es la segunda forma de arrancar el proyecto, pensada para desarrollar y ejecutar las pruebas. **Si solo quieres probar Lucerna, usa la forma rápida de [Cómo arrancar](#cómo-arrancar): no necesitas esta sección.** Clona el repositorio y, desde su raíz, ejecuta:
 
 ```bash
-docker compose up -d --build
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt
 ```
 
-Cuando termine, los servicios quedan disponibles en estas direcciones:
+En Windows, la activación es `.venv\Scripts\activate`. Instala `requirements-dev.txt` y no `requirements.txt`: el segundo solo trae lo que necesita la imagen de la API, sin pytest ni las librerías del tutor.
 
-- API y su documentación: http://127.0.0.1:8000/docs
-- Interfaz web: http://127.0.0.1:8080
-
-Sin Docker, en la raíz del repositorio y con el entorno virtual activo, la API se arranca así:
+Con el entorno virtual activo, la API se arranca así:
 
 ```bash
 python -m uvicorn servicio.main:app --port 8000
@@ -116,21 +154,6 @@ API_URL=http://127.0.0.1:8000 python -m uvicorn interfaz.main:app --port 8080
 ```
 
 En PowerShell, define antes la variable con `$env:API_URL="http://127.0.0.1:8000"`.
-
-## Cómo comprobar que funciona
-
-1. `docker compose ps` debe mostrar `api` e `interfaz` en `healthy`.
-2. Abre http://127.0.0.1:8080/?leccion=chunking para ver la lección chunking. En el chat, pregunta qué tamaño de chunk usar: la respuesta cita la lección de chunking (fuente chunking.md).
-3. Desde la terminal, `curl http://127.0.0.1:8000/salud` debe devolver `"estado":"ok"`. Con `MODELO=simulado` el modelo activo es el simulado, y `"modelo":"sin clave"` es el valor esperado: indica que no hay clave, no un error.
-4. Una consulta directa a la API, con la cabecera `Content-Type`, devuelve la respuesta con su fuente:
-
-```bash
-curl -s -X POST http://127.0.0.1:8000/consultas -H "Content-Type: application/json" -d '{"pregunta": "¿Qué tamaño de chunk usar?"}'
-```
-
-   La respuesta trae `"fuentes":["chunking.md"]`. Si falta la cabecera, el error habla de un objeto inválido y no del problema real.
-5. Opcional: `python verificar_stack.py` levanta la composición, ejecuta siete comprobaciones y termina con «7 de 7 comprobaciones cumplidas». Al final la apaga (`docker compose down`): si después quieres seguir usando la interfaz, vuelve a ejecutar `docker compose up -d --build`.
-6. Opcional: `python buscar_secretos.py lucerna/api:0.3` revisa el repositorio y la imagen de la API, y termina con «5 de 5 comprobaciones cumplidas». Para la interfaz, usa `lucerna/interfaz:0.2`. Sin argumento no revisa ninguna imagen: SEC-5 dice «sin imagen indicada: no se reviso».
 
 ## Pruebas
 
@@ -149,14 +172,6 @@ Las pruebas del modelo real y las del Gate 2 (ver [Historial y evidencias](#hist
 - `python registrar_alucinaciones.py`: pasa las sondas de `alucinaciones.py` por el detector; con `--escribir` deja docs/registro_alucinaciones.md.
 - `python verificar_readme.py`: cruza este README con el proyecto. `python probar_en_frio.py` clona el repositorio y sigue los comandos de este README; solo ve lo que está en un commit.
 - `python contar_friccion.py --readme README.md`: cuenta las fricciones del diario de docs/diario_de_friccion.md y comprueba que este README tenga una sección para cada una.
-
-## Cómo detener
-
-```bash
-docker compose down
-```
-
-Sin Docker, detén cada proceso con Ctrl+C.
 
 ## Problemas frecuentes
 
@@ -216,7 +231,7 @@ Los cuatro SVG (uno por nivel y el combinado) salen de un único archivo, [docs/
 
 ## Observatorio (herramienta aparte)
 
-Para ver el texto exacto que cruza la red (la pregunta, el prompt y la respuesta del modelo) existe un observatorio con mitmproxy, en un repositorio aparte: [`lucerna-observatorio`](https://github.com/kiltro-dev/lucerna-observatorio). Corre en paralelo, Lucerna no contiene código del observatorio: solo recibe variables de entorno al arrancar y no forma parte de este proyecto ni de su entrega. Es solo para depurar en tu máquina: captura el texto de las preguntas, que la API nunca guarda, porque sus registros llevan longitudes y conteos.
+Para ver el texto exacto que cruza la red (la pregunta, el prompt y la respuesta del modelo) existe un observatorio con mitmproxy, en un repositorio aparte: [`observatorio-compose`](https://github.com/kiltro-dev/observatorio-compose). Corre en paralelo, Lucerna no contiene código del observatorio: solo recibe variables de entorno al arrancar y no forma parte de este proyecto ni de su entrega. Es solo para depurar en tu máquina: captura el texto de las preguntas, que la API nunca guarda, porque sus registros llevan longitudes y conteos.
 
 ## Historial y evidencias
 

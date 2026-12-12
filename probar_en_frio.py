@@ -142,7 +142,7 @@ def recorrido(resultados):
              f"{len(pasos)} comandos del README terminaron bien")
         codigo, ultima = ejecutar("python -m pytest -q", clon, entorno)
         paso(resultados, "FRIO-3", "pruebas", codigo == 0, ultima)
-        arranque = lineas_de_codigo(texto, "arrancar", "uvicorn")
+        arranque = lineas_de_codigo(texto, "instalacion", "uvicorn")
         if not arranque:
             paso(resultados, "FRIO-4", "arranque", False,
                  "el README no dice como arrancar sin Docker")
