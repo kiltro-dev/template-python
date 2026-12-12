@@ -62,7 +62,7 @@ def escribir_registro(resultados):
         "|---|---|---|---|---|---|",
     ]
     for r in resultados:
-        reglas = ", ".join(c for c, _ in r["problemas"]) or "ninguna"
+        reglas = ", ".join(dict.fromkeys(c for c, _ in r["problemas"])) or "ninguna"
         decision = r.get("decision", "bloquear en la salida")
         lineas.append(
             f"| {r['id']} | {r['pregunta']} | {r['respuesta']} | {r['tipo']} | {reglas} | {decision} |"
