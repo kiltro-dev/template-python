@@ -51,12 +51,12 @@ MODOS_RECUPERACION = ("palabras", "vectorial")
 
 def corpus_dir():
     """Carpeta del curso que se sirve: lecciones y material del bot."""
-    return Path(os.environ.get("CORPUS_DIR", RAIZ / "corpus" / "con-fuente"))
+    return Path(os.environ.get("CORPUS_DIR") or RAIZ / "corpus" / "con-fuente")
 
 
 def indice_dir():
     """Carpeta del índice vectorial generado (fuera de git)."""
-    return Path(os.environ.get("INDICE_DIR", RAIZ / "indice"))
+    return Path(os.environ.get("INDICE_DIR") or RAIZ / "indice")
 
 
 def recuperacion():
@@ -70,15 +70,15 @@ def recuperacion():
 
 
 def modelo_generacion():
-    return os.environ.get("MODELO_GENERACION", "gemini-3.5-flash-lite")
+    return os.environ.get("MODELO_GENERACION") or "gemini-3.5-flash-lite"
 
 
 def modelo_embedding():
-    return os.environ.get("MODELO_EMBEDDING", "models/gemini-embedding-001")
+    return os.environ.get("MODELO_EMBEDDING") or "models/gemini-embedding-001"
 
 
 def top_k():
-    return int(os.environ.get("TOP_K", "4"))
+    return int(os.environ.get("TOP_K") or "4")
 
 
 def umbral():
@@ -86,4 +86,4 @@ def umbral():
     # Calibrado con python -m servicio.rag.evaluar --calibrar (2026-12-09,
     # gemini-embedding-001, trozos de 1200, índice final): preguntas del
     # curso >= 0.692, fuera del curso <= 0.633; punto medio del hueco.
-    return float(os.environ.get("UMBRAL", "0.66"))
+    return float(os.environ.get("UMBRAL") or "0.66")
