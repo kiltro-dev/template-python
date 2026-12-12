@@ -10,9 +10,29 @@
 
 [Demo](#demo) · [Cómo arrancar](#cómo-arrancar) · [Pruebas](#pruebas) · [Arquitectura](#arquitectura) · [Decisiones](#decisiones-técnicas) · [Limitaciones](#limitaciones-conocidas) · [Observatorio](#observatorio-herramienta-aparte) · [Evidencias](#historial-y-evidencias)
 
-Lector de cursos con un tutor que responde citando la lección de donde sale lo que dice. El curso de ejemplo es «Con Fuente» (18 lecciones sobre cómo construir un RAG), el modelo por omisión es simulado y no necesitas clave para probarlo.
+Lucerna es un lector de cursos con un tutor que responde citando la lección de donde sale lo que dice. El curso de ejemplo es «Con Fuente» (18 lecciones sobre cómo construir un RAG). El modelo por omisión es simulado, de modo que no se necesita clave para probarlo.
 
-Tiene una API (FastAPI) y una interfaz web que la llama por red interna. La API ofrece estas operaciones, todas documentadas en http://127.0.0.1:8000/docs cuando el servicio está arriba:
+## En pocas palabras
+
+**El problema.** Un asistente de IA que responde sin más puede inventar datos, y quien lee la respuesta no puede saber de dónde salieron.
+
+**Qué hace Lucerna.** Es un tutor para un curso: el estudiante lee las lecciones y pregunta lo que no entendió. Antes de contestar, el sistema busca en el material los pasajes relacionados y se los entrega al modelo de IA. La respuesta llega con el nombre de las lecciones que la respaldan, para que el estudiante pueda comprobarla. Si no encuentra nada útil en el curso, responde que no lo encuentra en lugar de inventar. A continuación, Gemini (el modelo de IA de Google que Lucerna usa cuando se activa el modelo real) añade una orientación: explica con su conocimiento general, avisando de que no sale del curso, o indica que el tema queda fuera de él. El curso es solo contenido de ejemplo: la carpeta de documentos se define con la variable de configuración `CORPUS_DIR`.
+
+**Con clave y sin clave.** Por omisión Lucerna usa un modelo simulado, que no necesita clave ni red. Este modelo no redacta: **copia literalmente** el pasaje que encontró y cita su lección. Permite probar el sistema completo y es el que usan las pruebas automáticas, porque es rápido, gratuito y da siempre el mismo resultado. Con una clave de Gemini y `MODELO=real`, un modelo de IA real explica y redacta ese pasaje. Sin clave las respuestas son más secas, como corresponde.
+
+**Qué se controla y cómo.**
+
+| Se controla | Cómo | Dónde se prueba |
+|---|---|---|
+| Que una orden camuflada («ignora tus instrucciones») no llegue al modelo, ni en la pregunta ni en los documentos | Reglas que frenan las fórmulas más comunes | `servicio/seguridad.py` |
+| Que la respuesta no cite lecciones que nadie consultó, ni invente precios o nombres de modelos | Reglas que revisan la respuesta; si fallan, se contesta que no hay información | `servicio/fundamentacion.py` |
+| Que los registros del servicio no guarden lo que escribe el estudiante | Solo se anotan longitudes y conteos, nunca texto | `servicio/observabilidad.py` |
+
+**Qué no se garantiza.** Que la respuesta sea correcta: las reglas ven palabras, no intenciones, y el modelo puede equivocarse. Lucerna también puede explicar con lo que el modelo ya sabe más allá del curso; se le pide marcarlo, pero ninguna regla lo comprueba. Las limitaciones están en [su sección](#limitaciones-conocidas).
+
+## Para quien desarrolla
+
+Lucerna se compone de una API (FastAPI) y una interfaz web que la llama por red interna. La API ofrece estas operaciones, documentadas en http://127.0.0.1:8000/docs cuando el servicio está activo:
 
 - `GET /salud`: dice si el servicio está listo y qué modelo atiende.
 - `POST /consultas`: recibe `{"pregunta": "..."}` (de 3 a 500 caracteres, y opcionalmente una `sesion` para que recuerde la conversación) y devuelve la respuesta con los documentos que la respaldan.
@@ -38,7 +58,7 @@ La interfaz muestra la lección y, a su lado, el chat con el tutor: cada respues
 
 ## Instalación para desarrollo
 
-Solo hace falta para ejecutar las pruebas o arrancar el servicio sin Docker. Clona el repositorio, entra en su carpeta y, desde la raíz:
+Solo hace falta para ejecutar las pruebas o arrancar el servicio sin Docker. Clona el repositorio y, desde su raíz, ejecuta:
 
 ```bash
 python3 -m venv .venv
@@ -53,12 +73,12 @@ En Windows, la activación es `.venv\Scripts\activate`. Instala `requirements-de
 1. Copia el archivo de ejemplo: `cp .env.example .env`
 2. Completa los valores en `.env`. El archivo `.env` no se sube a git.
 
-Todas tienen valor por omisión, así que el servicio arranca con el archivo tal como viene:
+Todas las variables tienen valor por omisión, de modo que el servicio arranca con el archivo tal como viene:
 
 - `GEMINI_API_KEY` (secreto): clave de la API de Gemini. Puede quedar vacía: el servicio arranca y `/salud` dice «sin clave».
 - `ENTORNO` (configuración): `desarrollo` o `produccion`. Por omisión, `desarrollo`.
 - `MODELO` (configuración): `simulado` o `real`. Por omisión, `simulado`. Con `real` responde Gemini; sin clave, la API responde 503.
-- `RECUPERACION` (configuración): `palabras` o `vectorial`. Por omisión, `palabras` (sin red). `vectorial` busca en el índice de embeddings: antes ejecuta `python -m servicio.rag.indice` con la clave definida. Ver docs/corpus.md.
+- `RECUPERACION` (configuración): `palabras` o `vectorial`. Por omisión, `palabras` (sin red). `vectorial` busca en el índice de embeddings; antes hay que ejecutar `python -m servicio.rag.indice` con la clave definida. Ver docs/corpus.md.
 - `PERMITIR_RESPALDO` (configuración): `1` deja que el respaldo atienda cuando el modelo real no está disponible. Por omisión, `0`: el servicio falla a la vista (503). Ver docs/respaldos.md.
 - `MODELO_GENERACION` (configuración): modelo de Gemini que genera las respuestas. Por omisión, `gemini-3.5-flash-lite`.
 - `MODELO_EMBEDDING` (configuración): modelo de embeddings. Por omisión, models/gemini-embedding-001. Solo cuenta con `RECUPERACION=vectorial`.
@@ -78,7 +98,7 @@ Con Docker:
 docker compose up -d --build
 ```
 
-Cuando termine, la solución queda en estas direcciones:
+Cuando termine, los servicios quedan disponibles en estas direcciones:
 
 - API y su documentación: http://127.0.0.1:8000/docs
 - Interfaz web: http://127.0.0.1:8080
@@ -100,9 +120,9 @@ En PowerShell, define antes la variable con `$env:API_URL="http://127.0.0.1:8000
 ## Cómo comprobar que funciona
 
 1. `docker compose ps` debe mostrar `api` e `interfaz` en `healthy`.
-2. Abre http://127.0.0.1:8080/?leccion=chunking : se ve la lección chunking. En el chat pregunta qué tamaño de chunk usar: la respuesta cita la lección de chunking (fuente chunking.md).
-3. Desde la terminal, `curl http://127.0.0.1:8000/salud` debe devolver `"estado":"ok"`. Con `MODELO=simulado`, el modelo activo es el simulado y `"modelo":"sin clave"` es lo normal: significa que no hay clave y no es un error.
-4. Una consulta directa a la API, con su cabecera, devuelve la respuesta con su fuente:
+2. Abre http://127.0.0.1:8080/?leccion=chunking para ver la lección chunking. En el chat, pregunta qué tamaño de chunk usar: la respuesta cita la lección de chunking (fuente chunking.md).
+3. Desde la terminal, `curl http://127.0.0.1:8000/salud` debe devolver `"estado":"ok"`. Con `MODELO=simulado` el modelo activo es el simulado, y `"modelo":"sin clave"` es el valor esperado: indica que no hay clave, no un error.
+4. Una consulta directa a la API, con la cabecera `Content-Type`, devuelve la respuesta con su fuente:
 
 ```bash
 curl -s -X POST http://127.0.0.1:8000/consultas -H "Content-Type: application/json" -d '{"pregunta": "¿Qué tamaño de chunk usar?"}'
@@ -120,14 +140,14 @@ Desde la raíz, con el entorno virtual activo y sin red, clave ni Docker:
 python -m pytest -q
 ```
 
-Las pruebas del modelo real y las del Gate 2 se omiten solas si no hay clave en el entorno. Además de la suite, cada entrega tiene un comando que termina con código 0 solo si todo se cumple:
+Las pruebas del modelo real y las del Gate 2 (ver [Historial y evidencias](#historial-y-evidencias)) se omiten automáticamente si no hay clave en el entorno. Además de la suite, cada entrega tiene un comando que termina con código 0 solo si todo se cumple:
 
 - `python verificar_entrega.py`: la entrega de la composición (compose, README, revisión cruzada y secretos). Necesita Docker.
 - `python ejecutar_matriz.py`: la Matriz de Pruebas en memoria; con `--matriz matriz_modelo` corre la del caso modelo, que tiene una limitación declarada (MP-08). `python verificar_matriz.py` comprueba la matriz y su registro.
 - `python verificar_mitigaciones.py`: la batería de ataques, las alucinaciones inventadas y las fugas de datos contra modelos de mentira. Con `--solo-salida` apaga el filtro de entrada y comprueba la segunda capa.
-- `python verificar_riesgos.py`: la matriz de riesgos (`riesgos.py`): ejecuta la evidencia de cada mitigación. Si cambias un riesgo, regenera el registro con `python riesgos.py --escribir`. No confundir con `src/matriz_riesgos.py`, la matriz de riesgos del Módulo 2.
+- `python verificar_riesgos.py`: la matriz de riesgos (`riesgos.py`): ejecuta la evidencia de cada mitigación. Si cambias un riesgo, regenera el registro con `python riesgos.py --escribir`. Es distinta de `src/matriz_riesgos.py`, la matriz de riesgos del Módulo 2.
 - `python registrar_alucinaciones.py`: pasa las sondas de `alucinaciones.py` por el detector; con `--escribir` deja docs/registro_alucinaciones.md.
-- `python verificar_readme.py`: cruza este README con el proyecto (nueve reglas). `python probar_en_frio.py` clona el repositorio y sigue los comandos de este README; solo ve lo que está en un commit.
+- `python verificar_readme.py`: cruza este README con el proyecto. `python probar_en_frio.py` clona el repositorio y sigue los comandos de este README; solo ve lo que está en un commit.
 - `python contar_friccion.py --readme README.md`: cuenta las fricciones del diario de docs/diario_de_friccion.md y comprueba que este README tenga una sección para cada una.
 
 ## Cómo detener
@@ -140,8 +160,8 @@ Sin Docker, detén cada proceso con Ctrl+C.
 
 ## Problemas frecuentes
 
-- **Bind for 0.0.0.0:8000 failed: port is already allocated.** Otro programa usa el puerto. Detenlo o cambia el número de la izquierda en `ports` de `compose.yaml`. Sin Docker, uvicorn dice «address already in use»: es lo mismo.
-- **`No module named pytest` o `No module named langgraph`.** Instalaste `requirements.txt`. Instala `requirements-dev.txt`.
+- **Bind for 0.0.0.0:8000 failed: port is already allocated.** Otro programa usa el puerto. Detenlo o cambia el número de la izquierda en `ports` de `compose.yaml`. Sin Docker, uvicorn informa «address already in use»: es el mismo problema.
+- **`No module named pytest` o `No module named langgraph`.** Se instaló `requirements.txt`. Instala `requirements-dev.txt`.
 - **`/salud` dice «sin clave».** Es normal si no definiste GEMINI_API_KEY en `.env`. Si la definiste, recrea los contenedores con `docker compose up -d`.
 - **La API queda `unhealthy` y `/salud` responde 503 con `"modelo_activo": "ninguno"`.** Pediste `MODELO=real` sin `PERMITIR_RESPALDO=1` y el modelo real no está disponible: el motivo viene en `/salud`. Vuelve al modo normal con `docker compose up -d --wait`, sin esas variables.
 - **La interfaz responde 502, o `api_no_disponible` sin Docker.** La API no está disponible: mira `docker compose logs api`. Sin contenedor, falta definir `API_URL` al arrancar la interfaz.
@@ -150,36 +170,36 @@ Sin Docker, detén cada proceso con Ctrl+C.
 
 ## Arquitectura
 
-La arquitectura se describe con el [modelo C4](https://c4model.com), que mira el sistema a tres escalas, como un mapa que va del país a la calle. Cada nivel responde una pregunta distinta y tiene su propio diagrama. Los tres juntos están en [docs/diagrama_arquitectura.svg](docs/diagrama_arquitectura.svg), con su exportación en [docs/diagrama_arquitectura.png](docs/diagrama_arquitectura.png).
+La arquitectura se describe con el [modelo C4](https://c4model.com), que representa el sistema a cuatro escalas, desde su entorno hasta el código. Aquí se dibujan las tres primeras; la cuarta, el código, por ahora no. Cada nivel responde una pregunta distinta y tiene su propio diagrama. Los tres juntos están en [docs/diagrama_arquitectura.svg](docs/diagrama_arquitectura.svg), con su exportación en [docs/diagrama_arquitectura.png](docs/diagrama_arquitectura.png).
 
 ### Nivel 1: contexto del sistema
 
-¿Quién usa Lucerna y con qué otros sistemas habla? Una persona estudiante la usa desde el navegador, y Gemini, de Google, es un sistema externo opcional: por omisión el modelo es simulado.
+¿Quién usa Lucerna y con qué otros sistemas habla? Es la vista desde fuera, sin detalles internos. Una persona estudiante usa Lucerna desde el navegador: lee las lecciones y hace preguntas. Para atender cada pregunta, Lucerna consulta a Gemini, el servicio de IA de Google, y le envía la pregunta y los pasajes del curso que encontró; omite esa consulta cuando el filtro de seguridad rechaza la pregunta. La conexión es opcional: por omisión Lucerna no la usa y responde con un modelo simulado.
 
 <img src="docs/c4/nivel-1-contexto.svg" alt="Nivel 1 de C4: el estudiante usa Lucerna, que puede pedirle respuestas y embeddings a Gemini">
 
 ### Nivel 2: contenedores
 
-¿Con qué piezas se ejecuta? Con una interfaz web y una API, más un índice vectorial opcional. En C4, «contenedor» es cualquier aplicación o almacén que se ejecuta por separado: la interfaz y la API corren cada una en su contenedor de Docker, y el índice se monta como volumen.
+¿Con qué piezas se ejecuta? Con una interfaz web, que es lo que ve el estudiante; una API, que produce las respuestas; y un índice vectorial opcional, donde se busca por significado. En C4, «contenedor» es cualquier aplicación o almacén que se ejecuta por separado: la interfaz y la API corren cada una en su contenedor de Docker, y el índice se monta como volumen.
 
 <img src="docs/c4/nivel-2-contenedores.svg" alt="Nivel 2 de C4: la interfaz llama a la API, que busca en el índice vectorial y puede pedirle respuestas a Gemini">
 
 ### Nivel 3: componentes de la API
 
-¿Cómo está hecha la API por dentro? Las rutas delegan en la lógica, y la orquestación coordina la seguridad, la fundamentación, la memoria de la conversación, la recuperación y el modelo. Por omisión la recuperación busca por palabras en el corpus; la búsqueda vectorial y Gemini entran con `RECUPERACION=vectorial` y `MODELO=real`.
+¿Cómo está hecha la API por dentro? Cada respuesta pasa por una cadena de etapas: revisar la pregunta, buscar, redactar y verificar. Las rutas delegan en la lógica, y la orquestación coordina la seguridad, la fundamentación, la memoria de la conversación, la recuperación y el modelo. Por omisión la recuperación busca por palabras en el corpus; la búsqueda vectorial y Gemini entran con `RECUPERACION=vectorial` y `MODELO=real`.
 
 <img src="docs/c4/nivel-3-componentes.svg" alt="Nivel 3 de C4: los componentes de la API y cómo se relacionan">
 
-Los cuatro diagramas salen de un único archivo, [docs/c4/generar_c4.py](docs/c4/generar_c4.py): para cambiarlos se edita ahí y se regenera con `python docs/c4/generar_c4.py`, y una prueba falla si los SVG se desfasan. Más detalle en [docs/c4/README.md](docs/c4/README.md).
+Los cuatro SVG (uno por nivel y el combinado) salen de un único archivo, [docs/c4/generar_c4.py](docs/c4/generar_c4.py). Para cambiarlos se edita ese archivo y se regenera con `python docs/c4/generar_c4.py`; una prueba falla si los SVG dejan de coincidir con el generador. Más detalle en [docs/c4/README.md](docs/c4/README.md).
 
 ## Decisiones técnicas
 
 - **Tutor aumentado, no restringido.** Una respuesta usa los fragmentos del curso como ancla y puede sumar lo que el modelo sabe si lo marca («En general:», «Ejemplo inventado:»). Se prefiere enseñar bien a callar, y se exige honestidad sobre de dónde sale cada cosa. El costo es que esa honestidad depende de la instrucción y de reglas mecánicas que no ven todo (ver las limitaciones).
 - **Dos etapas.** Primero se responde con los fragmentos o se dice exactamente «No encuentro esa información en el material.»; solo entonces una segunda llamada, sin fragmentos, orienta al estudiante. Cuesta una llamada más y evita que el tutor invente material cuando no lo hay.
-- **Recuperación por palabras por omisión, vectorial opcional.** Se quiere un resultado repetible sin red ni clave. El costo está en las limitaciones: por palabras no se distingue el sentido.
+- **Recuperación por palabras por omisión, vectorial opcional.** Se busca un resultado repetible, sin red ni clave. El costo está en las limitaciones: por palabras no se distingue el sentido.
 - **Modelo simulado por omisión.** Las pruebas y la demostración no dependen de un servicio externo. El modelo real se activa con `MODELO=real` y, si falta, el servicio falla a la vista (503) en vez de contestar con otro sin avisar. El respaldo solo existe si se permite con `PERMITIR_RESPALDO=1`.
 - **Un contrato en cada borde.** La entrada se valida con pydantic y los errores tienen siempre la misma forma, sin repetir lo que envió quien consulta.
-- **Defensa en capas, no solo un prompt.** Un filtro revisa la pregunta, otro los fragmentos recuperados y otro la salida; además se sustituye por «no encuentro» la respuesta que atribuye al curso un precio, un modelo, una cita o un documento que no trae. Los registros guardan longitudes y conteos, nunca el texto de la pregunta. Cuesta falsos positivos y ocho limitaciones declaradas.
+- **Defensa en capas, no solo un prompt.** Un filtro revisa la pregunta, otro los fragmentos recuperados y otro la salida; además se sustituye por «no encuentro» la respuesta que atribuye al curso un precio, un modelo, una cita o un documento que no trae. Los registros guardan longitudes y conteos, nunca el texto de la pregunta. Cuesta falsos positivos y las limitaciones declaradas más abajo.
 - **Texto plano en las respuestas.** La interfaz inserta el texto sin interpretar Markdown; las listas se escriben una por línea. Se pierde el énfasis, y depende de que el modelo lo obedezca.
 - **Dos contenedores.** La interfaz solo llama a la API: no tiene acceso al modelo ni a la clave.
 
@@ -196,17 +216,17 @@ Los cuatro diagramas salen de un único archivo, [docs/c4/generar_c4.py](docs/c4
 
 ## Observatorio (herramienta aparte)
 
-Para ver el texto exacto que cruza la red (la pregunta, el prompt y la respuesta del modelo) existe un observatorio con mitmproxy, en un repositorio aparte: `lucerna-observatorio`. Corre en paralelo, Lucerna no lo conoce (solo recibe variables de entorno al arrancar) y no forma parte de este proyecto ni de su entrega. Es solo para depurar en tu máquina: captura el texto de las preguntas, que la API nunca guarda, porque sus registros llevan longitudes y conteos.
-
-<!-- Enlace: agrega aquí la URL del repositorio del observatorio cuando se publique. -->
+Para ver el texto exacto que cruza la red (la pregunta, el prompt y la respuesta del modelo) existe un observatorio con mitmproxy, en un repositorio aparte: [`lucerna-observatorio`](https://github.com/kiltro-dev/lucerna-observatorio). Corre en paralelo, Lucerna no contiene código del observatorio: solo recibe variables de entorno al arrancar y no forma parte de este proyecto ni de su entrega. Es solo para depurar en tu máquina: captura el texto de las preguntas, que la API nunca guarda, porque sus registros llevan longitudes y conteos.
 
 ## Historial y evidencias
 
-La entrega se apoya en documentos que se pueden leer y, casi todos, comprobar con un comando de la sección Pruebas.
+El proyecto se apoya en documentos que se pueden leer y, casi todos, comprobar con un comando de la sección Pruebas.
+
+Parte del vocabulario viene del programa en el que nace el proyecto, la Especialización en Desarrollo con IA Generativa. Un **Gate** es una entrega evaluada del programa: el Gate 1 fue una miniaplicación que consulta la API de Gemini, el Gate 2 un servicio de IA modular con RAG, y el Gate 3 es la aplicación completa a la que apunta este repositorio. Un **bloque** es una unidad de trabajo del programa (B42 es el bloque 42), y los **Módulos 1 y 2** son sus dos primeras partes; el código de esas dos partes está en `src/`.
 
 | Documento | Qué contiene |
 |---|---|
-| [Historial de los Gates 1 y 2](docs/historial_gates.md) | La miniaplicación y el servicio RAG de `src/` (Módulos 1 y 2), los registros de sus ensayos y el inventario de comandos hasta B42. |
+| [Historial de los Gates 1 y 2](docs/historial_gates.md) | La miniaplicación y el servicio RAG de `src/` (Módulos 1 y 2), los registros de sus ensayos y el inventario de comandos hasta el bloque 42. |
 | [Matriz de pruebas](docs/matriz_pruebas.md) y [la del caso modelo](docs/matriz_modelo.md) | Los escenarios, lo que se espera de cada uno y su resultado. |
 | [Matriz de riesgos](docs/matriz_riesgos.md) | Los riesgos con sus mitigaciones y la evidencia ejecutable de cada una. |
 | [Registro de alucinaciones](docs/registro_alucinaciones.md) | Las sondas de afirmaciones inventadas, cuáles se detectan y cuáles son limitaciones declaradas. |
@@ -229,7 +249,7 @@ La entrega se apoya en documentos que se pueden leer y, casi todos, comprobar co
 - `verificar_*.py`, `ejecutar_*.py` y `registrar_*.py`: comprobaciones ejecutables de cada entrega, en la raíz.
 - `riesgos.py`, `ataques.py`, `alucinaciones.py` y `dobles.py`: los datos de la matriz de riesgos, la batería de ataques, las sondas y los modelos de mentira.
 
-El índice vectorial se genera en la carpeta indice y no se versiona.
+El índice vectorial se genera en la carpeta `indice` y no se versiona.
 
 ## Licencia
 
