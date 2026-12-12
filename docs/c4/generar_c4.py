@@ -3,7 +3,8 @@
 Uso, desde la raíz del repositorio:
 
     python docs/c4/generar_c4.py            # escribe los SVG
-    python docs/c4/generar_c4.py --comprobar  # dice si los SVG coinciden con este archivo
+    python docs/c4/generar_c4.py --comprobar  # dice si los SVG y el PNG coinciden con este archivo
+    python docs/c4/generar_c4.py --registrar-png  # tras exportar el PNG, anota de que SVG salio
 
 Salen cuatro archivos, todos del mismo código:
 
@@ -17,6 +18,7 @@ editan a mano. El PNG de docs/diagrama_arquitectura.png es una exportación del
 SVG combinado (ver docs/c4/README.md).
 """
 
+import hashlib
 import sys
 import textwrap
 from pathlib import Path
@@ -29,6 +31,12 @@ SALIDAS = {
     "nivel-3": RAIZ / "docs" / "c4" / "nivel-3-componentes.svg",
     "combinado": RAIZ / "docs" / "diagrama_arquitectura.svg",
 }
+
+# El PNG se exporta a mano desde el SVG combinado. Aqui se anota el hash de ese SVG
+# en el momento de exportar, para saber despues si el PNG se quedo atras. No se usan
+# fechas de modificacion: git no las conserva al clonar.
+PNG = RAIZ / "docs" / "diagrama_arquitectura.png"
+REGISTRO_PNG = RAIZ / "docs" / "c4" / "png-exportado-de.sha256"
 
 FUENTE = "Helvetica, Arial, sans-serif"
 ANCHO_CARACTER = 0.54  # proporcion media del ancho de un caracter respecto de su tamaño
@@ -300,15 +308,38 @@ def generar():
     }
 
 
+def huella(texto):
+    return hashlib.sha256(texto.encode("utf-8")).hexdigest()
+
+
+def png_al_dia(texto_combinado):
+    """Devuelve None si el PNG viene del SVG combinado actual, o el motivo si no."""
+    if not PNG.is_file():
+        return "falta docs/diagrama_arquitectura.png"
+    if not REGISTRO_PNG.is_file():
+        return "no hay registro de que SVG salio el PNG (ejecuta --registrar-png tras exportarlo)"
+    if REGISTRO_PNG.read_text(encoding="utf-8").strip() != huella(texto_combinado):
+        return "el PNG viene de una version anterior del SVG combinado: exportalo de nuevo y ejecuta --registrar-png"
+    return None
+
+
 def main(argv):
     archivos = generar()
+    if "--registrar-png" in argv:
+        REGISTRO_PNG.write_text(huella(archivos[SALIDAS["combinado"]]) + "\n", encoding="utf-8")
+        print("anotado:", REGISTRO_PNG.relative_to(RAIZ).as_posix())
+        return 0
     if "--comprobar" in argv:
         desfasados = [r.relative_to(RAIZ).as_posix() for r, t in archivos.items()
                       if not r.is_file() or r.read_text(encoding="utf-8") != t]
         if desfasados:
             print("Desfasados respecto de generar_c4.py: " + ", ".join(desfasados))
             return 1
-        print(f"Los {len(archivos)} SVG coinciden con generar_c4.py")
+        motivo = png_al_dia(archivos[SALIDAS["combinado"]])
+        if motivo:
+            print("PNG desfasado: " + motivo)
+            return 1
+        print(f"Los {len(archivos)} SVG y el PNG coinciden con generar_c4.py")
         return 0
     for ruta, texto in archivos.items():
         ruta.parent.mkdir(parents=True, exist_ok=True)

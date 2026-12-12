@@ -88,3 +88,17 @@ def test_cada_componente_del_nivel_3_es_un_archivo_real_y_esta_dibujado(componen
 @pytest.mark.parametrize("origen, usado", DEPENDENCIAS)
 def test_las_dependencias_dibujadas_existen_en_el_codigo(origen, usado):
     assert usado in (RAIZ / origen).read_text(encoding="utf-8")
+
+
+def test_el_png_esta_registrado_contra_el_svg_combinado_actual():
+    texto = c4.generar()[c4.SALIDAS["combinado"]]
+    assert c4.png_al_dia(texto) is None, c4.png_al_dia(texto)
+
+
+def test_un_svg_combinado_distinto_deja_el_png_desfasado():
+    assert "anterior" in c4.png_al_dia("otro dibujo")
+
+
+def test_sin_registro_el_png_no_se_da_por_bueno(tmp_path, monkeypatch):
+    monkeypatch.setattr(c4, "REGISTRO_PNG", tmp_path / "no-existe.sha256")
+    assert "registro" in c4.png_al_dia("x")
