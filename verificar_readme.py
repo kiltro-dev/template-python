@@ -138,6 +138,12 @@ def comandos_validos(texto):
     return True, f"{vistos} comandos apuntan a archivos que existen"
 
 
+def ignorada_por_git(ruta):
+    """Un artefacto que se genera (indice/, vectorstore/) y git ignora: no viaja en un clon."""
+    r = subprocess.run(["git", "check-ignore", "-q", ruta], capture_output=True)
+    return r.returncode == 0
+
+
 def rutas_validas(texto, base=Path(".")):
     problemas, vistas = [], set()
     for c in re.findall(r"`([^`\s]+)`", texto):
@@ -148,7 +154,11 @@ def rutas_validas(texto, base=Path(".")):
             continue
         if "/" in c or c.endswith(EXTENSIONES):
             vistas.add(c)
-            if not Path(c.rstrip("/")).exists() and not (base / c.rstrip("/")).exists():
+            if (
+                not Path(c.rstrip("/")).exists()
+                and not (base / c.rstrip("/")).exists()
+                and not ignorada_por_git(c)
+            ):
                 problemas.append(f"no existe {c}")
     if not vistas:
         return False, "el README no cita ningun archivo del proyecto"

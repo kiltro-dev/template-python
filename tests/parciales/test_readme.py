@@ -124,3 +124,10 @@ def test_el_historial_con_una_ruta_rota_se_detecta(tmp_path, monkeypatch):
 def test_el_historial_real_pasa():
     ok, evidencia = v.historial_sano()
     assert ok, evidencia
+
+
+def test_una_carpeta_generada_e_ignorada_por_git_no_cuenta_como_ruta_rota():
+    # indice/ y vectorstore/ se generan en cada maquina y .gitignore los deja fuera.
+    assert v.ignorada_por_git("indice/con-fuente/")
+    ok, evidencia = v.rutas_validas("Se genera en `indice/con-fuente/`; ver `README.md`.")
+    assert ok, evidencia
