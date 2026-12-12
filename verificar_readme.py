@@ -144,8 +144,53 @@ def ignorada_por_git(ruta):
     return r.returncode == 0
 
 
+def sin_comentarios(texto):
+    """Los comentarios HTML (por ejemplo, el enlace del video que aun no existe) no cuentan."""
+    return re.sub(r"<!--.*?-->", "", texto, flags=re.S)
+
+
+def ancla(titulo):
+    """La ancla que GitHub le da a un titulo: minusculas, sin signos, guiones por espacios."""
+    titulo = re.sub(r"[^\w\- ]", "", titulo.strip().lower())
+    return titulo.replace(" ", "-")
+
+
+def anclas_de(texto):
+    sin_bloques = re.sub(r"```.*?```", "", texto, flags=re.S)
+    return {ancla(t) for t in re.findall(r"^#{1,6} +(.+)$", sin_bloques, re.M)}
+
+
+def enlaces_validos(texto, base):
+    """Destinos de enlaces e imagenes markdown: el archivo existe y la ancla tambien."""
+    problemas, vistos = [], 0
+    sin_bloques = re.sub(r"```.*?```", "", sin_comentarios(texto), flags=re.S)
+    destinos = re.findall(r"\]\(([^)\s]+)\)", sin_bloques)
+    destinos += re.findall(r'\bsrc="([^"]+)"', sin_bloques)  # imagenes en HTML
+    for destino in destinos:
+        if destino.startswith(("http://", "https://", "mailto:")):
+            continue
+        vistos += 1
+        archivo, _, marca = destino.partition("#")
+        ruta = (base / archivo) if archivo else None
+        if ruta is not None and not ruta.exists() and not ignorada_por_git(str(ruta)):
+            problemas.append(f"el enlace {destino} no lleva a ningun archivo")
+            continue
+        if marca:
+            if ruta is None:
+                anclas = anclas_de(texto)
+            elif ruta.suffix == ".md":
+                anclas = anclas_de(ruta.read_text(encoding="utf-8"))
+            else:
+                continue
+            if marca not in anclas:
+                problemas.append(f"el enlace {destino} apunta a una ancla que no existe")
+    return problemas, vistos
+
+
 def rutas_validas(texto, base=Path(".")):
-    problemas, vistas = [], set()
+    problemas, vistas = enlaces_validos(texto, base)
+    vistas = {f"enlace {i}" for i in range(vistas)}
+    texto = sin_comentarios(texto)
     for c in re.findall(r"`([^`\s]+)`", texto):
         if c.startswith(("/", "http")) or c in PERMITIDAS:
             continue
@@ -196,9 +241,10 @@ def sin_secretos(texto):
 def version_de_python(texto):
     docker = Path("Dockerfile").read_text(encoding="utf-8")
     imagen = re.search(r"FROM python:(\d+\.\d+)", docker).group(1)
-    citada = re.findall(r"Python (\d+\.\d+)", texto)
-    if imagen not in citada:
-        dice = ", ".join(citada) or "ninguna"
+    citada = re.findall(r"Python[ -](\d+\.\d+)", texto)
+    distintas = sorted({c for c in citada if c != imagen})
+    if imagen not in citada or distintas:
+        dice = ", ".join(sorted(set(citada))) or "ninguna"
         return False, f"la imagen usa {imagen}; el README dice {dice}"
     return True, f"el README y la imagen coinciden: Python {imagen}"
 

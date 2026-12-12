@@ -131,3 +131,53 @@ def test_una_carpeta_generada_e_ignorada_por_git_no_cuenta_como_ruta_rota():
     assert v.ignorada_por_git("indice/con-fuente/")
     ok, evidencia = v.rutas_validas("Se genera en `indice/con-fuente/`; ver `README.md`.")
     assert ok, evidencia
+
+
+def test_un_enlace_a_un_archivo_inexistente_se_nombra():
+    ok, evidencia = v.rutas_validas("Mira [la matriz](docs/no_existe.md) y `README.md`.")
+    assert not ok and "docs/no_existe.md" in evidencia
+
+
+def test_un_enlace_a_una_ancla_inexistente_se_nombra():
+    ok, evidencia = v.rutas_validas("## Uno\n\nVer [otra parte](#no-existe) y `README.md`.")
+    assert not ok and "#no-existe" in evidencia
+
+
+def test_una_ancla_existente_con_tilde_y_parentesis_pasa():
+    texto = "## Cómo arrancar\n\n## Observatorio (herramienta aparte)\n\n"
+    texto += "[a](#cómo-arrancar) [b](#observatorio-herramienta-aparte) `README.md`"
+    ok, evidencia = v.rutas_validas(texto)
+    assert ok, evidencia
+
+
+def test_los_comentarios_html_no_cuentan_como_enlaces():
+    texto = "<!-- [video](docs/aun_no_existe.png) -->\nVer `README.md`."
+    ok, evidencia = v.rutas_validas(texto)
+    assert ok, evidencia
+
+
+def test_una_url_externa_no_se_busca_en_disco():
+    ok, evidencia = v.rutas_validas("[ahi](https://example.com/x) y `README.md`.")
+    assert ok, evidencia
+
+
+def test_el_badge_de_python_se_contrasta_con_la_imagen():
+    ok, evidencia = v.version_de_python("![Python](https://img.shields.io/badge/Python-2.7-blue)")
+    assert not ok and "2.7" in evidencia
+    assert v.version_de_python("![Python](https://img.shields.io/badge/Python-3.12-blue)")[0]
+
+
+def test_una_sola_mencion_distinta_de_la_imagen_basta_para_fallar():
+    texto = "Necesitas Python 3.12. ![Python](https://img.shields.io/badge/Python-3.11-blue)"
+    ok, evidencia = v.version_de_python(texto)
+    assert not ok and "3.11" in evidencia
+
+
+def test_una_imagen_html_con_ruta_inexistente_se_nombra():
+    ok, evidencia = v.rutas_validas('<img src="docs/no_existe.png" width="500"> y `README.md`.')
+    assert not ok and "docs/no_existe.png" in evidencia
+
+
+def test_una_imagen_html_con_ruta_existente_pasa():
+    ok, evidencia = v.rutas_validas('<img src="docs/diagrama_arquitectura.png" width="500"> y `README.md`.')
+    assert ok, evidencia
