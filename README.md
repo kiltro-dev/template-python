@@ -35,7 +35,7 @@ Lucerna es un lector de cursos con un tutor que responde citando la lección de 
 Lucerna se compone de una API (FastAPI) y una interfaz web que la llama por red interna. La API ofrece estas operaciones, documentadas en http://127.0.0.1:8000/docs cuando el servicio está activo:
 
 - `GET /salud`: dice si el servicio está listo y qué modelo atiende.
-- `POST /consultas`: recibe `{"pregunta": "..."}` (de 3 a 500 caracteres, y opcionalmente una `sesion` para que recuerde la conversación) y devuelve la respuesta con los documentos que la respaldan.
+- `POST /consultas`: recibe `{"pregunta": "..."}` (de 3 a 500 caracteres, y opcionalmente una `sesion` para que recuerde la conversación) y devuelve la respuesta con los documentos que la respaldan en el campo `fuentes`. Sirve para preguntar por el contenido de las lecciones, y la búsqueda es por palabras: conviene usar los términos de las lecciones. La estructura del curso y la lista de lecciones se consultan con `GET /curso`; la tabla de lecciones y cómo comprobar una respuesta están en [docs/api.md](docs/api.md).
 - `GET /curso` y `GET /lecciones/{leccion_id}`: el índice del curso y el texto de una lección. El identificador va sin extensión: chunking, no chunking.md.
 - `DELETE /sesiones/{sesion}`: olvida una conversación.
 
@@ -62,11 +62,13 @@ La interfaz muestra la lección y, a su lado, el chat con el tutor: cada respues
 
 Hay dos formas de arrancar Lucerna. La más rápida solo necesita Docker y es la que se describe aquí: no hace falta instalar Python ni configurar nada. La otra, pensada para desarrollar o ejecutar las pruebas, necesita un entorno de Python y está en [Instalación para desarrollo](#instalación-para-desarrollo).
 
-Desde la raíz del repositorio:
+Si aún no tienes el repositorio, clónalo con `git clone https://github.com/kiltro-dev/template-python.git` y entra en la carpeta `template-python`; esa carpeta es la raíz del repositorio. (El repositorio conserva el nombre del curso; el producto se llama Lucerna.) Desde allí:
 
 ```bash
 docker compose up -d --build
 ```
+
+La primera vez, Docker descarga las imágenes base y construye las dos del proyecto, así que necesita conexión a internet y tarda más que los arranques siguientes, que reutilizan lo ya construido. El README no da una cifra porque depende de tu conexión y de tu equipo: mientras `docker compose` siga mostrando avance, está trabajando.
 
 Cuando termine, los servicios quedan disponibles en estas direcciones:
 
@@ -77,24 +79,26 @@ Por omisión Lucerna usa un modelo simulado y no necesita clave. Para activar el
 
 ## Cómo comprobar que funciona
 
-1. `docker compose ps` debe mostrar `api` e `interfaz` en `healthy`.
-2. Abre http://127.0.0.1:8080/?leccion=chunking para ver la lección chunking. En el chat, pregunta qué tamaño de chunk usar: la respuesta cita la lección de chunking (fuente chunking.md).
-3. Desde la terminal, `curl http://127.0.0.1:8000/salud` debe devolver `"estado":"ok"`. Con `MODELO=simulado` el modelo activo es el simulado, y `"modelo":"sin clave"` es el valor esperado: indica que no hay clave, no un error.
+1. `docker compose ps` debe mostrar `api` e `interfaz` en `healthy`. Justo después de arrancar, la interfaz puede tardar unos segundos en pasar de `starting` a `healthy`: si aún no lo está, repite el comando.
+2. Abre http://127.0.0.1:8080/?leccion=chunking para ver la lección chunking. Si trabajas en un entorno remoto, como GitHub Codespaces, esa dirección solo existe dentro de esa máquina: desde su terminal funciona `curl`, y para el navegador usa la dirección que el entorno asigna al puerto 8080 (en Codespaces, la pestaña «Puertos»). En el chat, pregunta qué tamaño de chunk usar: la respuesta cita la lección de chunking (fuente chunking.md).
+3. Desde la terminal, `curl http://127.0.0.1:8000/salud` debe devolver `"estado":"ok"`. Sin `.env`, el modelo es el simulado (`MODELO=simulado` es el valor por omisión: no tienes que fijarlo), y `"modelo":"sin clave"` es el valor esperado: indica que no hay clave, no un error.
 4. Una consulta directa a la API, con la cabecera `Content-Type`, devuelve la respuesta con su fuente:
 
 ```bash
 curl -s -X POST http://127.0.0.1:8000/consultas -H "Content-Type: application/json" -d '{"pregunta": "¿Qué tamaño de chunk usar?"}'
 ```
 
-   La respuesta trae `"fuentes":["chunking.md"]`. Si falta la cabecera, el error habla de un objeto inválido y no del problema real.
-5. Opcional: `python verificar_stack.py` levanta la composición, ejecuta siete comprobaciones y termina con «7 de 7 comprobaciones cumplidas». Al final la apaga (`docker compose down`): si después quieres seguir usando la interfaz, vuelve a ejecutar `docker compose up -d --build`.
-6. Opcional: `python buscar_secretos.py lucerna/api:0.3` revisa el repositorio y la imagen de la API, y termina con «5 de 5 comprobaciones cumplidas». Para la interfaz, usa `lucerna/interfaz:0.2`. Sin argumento no revisa ninguna imagen: SEC-5 dice «sin imagen indicada: no se reviso».
+   La respuesta trae `"fuentes":["chunking.md"]`: el archivo de la lección que la respalda. Para leerla, pide `/lecciones/chunking`, con el nombre sin la extensión .md. Si falta la cabecera, el error habla de un objeto inválido y no del problema real.
+5. Opcional: `python verificar_stack.py` necesita Docker y el entorno de desarrollo activo (ver [Instalación para desarrollo](#instalación-para-desarrollo)); levanta la composición, ejecuta siete comprobaciones y termina con «7 de 7 comprobaciones cumplidas». Al final la apaga (`docker compose down`): si después quieres seguir usando la interfaz, vuelve a ejecutar `docker compose up -d --build`.
+6. Opcional: `python buscar_secretos.py lucerna/api:0.3` revisa el repositorio y la imagen de la API, y termina con «5 de 5 comprobaciones cumplidas». Para la interfaz, usa `lucerna/interfaz:0.2`. Solo usa la biblioteca estándar de Python y, para revisar una imagen, Docker. Sin argumento no revisa ninguna imagen: SEC-5 dice «sin imagen indicada: no se reviso».
 
 ## Cómo detener
 
 ```bash
 docker compose down
 ```
+
+`docker compose down` detiene y borra los contenedores y la red, pero deja las imágenes construidas en tu disco, para que el próximo arranque sea más rápido.
 
 Sin Docker, detén cada proceso con Ctrl+C.
 
@@ -113,7 +117,7 @@ Las variables disponibles son estas:
 - `RECUPERACION` (configuración): `palabras` o `vectorial`. Por omisión, `palabras` (sin red). `vectorial` busca en el índice de embeddings; antes hay que ejecutar `python -m servicio.rag.indice` con la clave definida. Ver docs/corpus.md.
 - `PERMITIR_RESPALDO` (configuración): `1` deja que el respaldo atienda cuando el modelo real no está disponible. Por omisión, `0`: el servicio falla a la vista (503). Ver docs/respaldos.md.
 - `MODELO_GENERACION` (configuración): modelo de Gemini que genera las respuestas. Por omisión, `gemini-3.5-flash-lite`.
-- `MODELO_EMBEDDING` (configuración): modelo de embeddings. Por omisión, models/gemini-embedding-001. Solo cuenta con `RECUPERACION=vectorial`.
+- `MODELO_EMBEDDING` (configuración): modelo de embeddings. Por omisión, models/gemini-embedding-001. Solo cuenta con `RECUPERACION=vectorial`. Las lecciones del corpus explican gemini-embedding-2: es el modelo que enseña el material, no el que Lucerna usa por omisión.
 - `TOP_K` (configuración): cuántos fragmentos se recuperan. Por omisión, 4. Solo con `RECUPERACION=vectorial`.
 - `UMBRAL` (configuración): similitud mínima para considerar un fragmento del curso. Por omisión, 0.66. Solo con `RECUPERACION=vectorial`.
 - `CORPUS_DIR` (configuración): carpeta del curso, relativa a la raíz. Por omisión, `corpus/con-fuente`.
@@ -134,6 +138,8 @@ En `.env.example` las opcionales vienen comentadas: descomenta solo la que quier
 ## Instalación para desarrollo
 
 Es la segunda forma de arrancar el proyecto, pensada para desarrollar y ejecutar las pruebas. **Si solo quieres probar Lucerna, usa la forma rápida de [Cómo arrancar](#cómo-arrancar): no necesitas esta sección.** Clona el repositorio y, desde su raíz, ejecuta:
+
+En los comandos de esta sección, `python3` es el Python del sistema, que crea el entorno virtual; una vez activado, `python` es el del entorno. Si tu sistema solo tiene `python`, úsalo también en `python3 -m venv`.
 
 ```bash
 python3 -m venv .venv
@@ -173,6 +179,7 @@ Las pruebas del modelo real y las del Gate 2 (ver [Historial y evidencias](#hist
 - `python verificar_riesgos.py`: la matriz de riesgos (`riesgos.py`): ejecuta la evidencia de cada mitigación. Si cambias un riesgo, regenera el registro con `python riesgos.py --escribir`. Es distinta de `src/matriz_riesgos.py`, la matriz de riesgos del Módulo 2.
 - `python registrar_alucinaciones.py`: pasa las sondas de `alucinaciones.py` por el detector; con `--escribir` deja docs/registro_alucinaciones.md.
 - `python generar_api_md.py --comprobar`: comprueba que docs/api.md coincide con lo que el servicio devuelve; sin `--comprobar`, lo regenera. Los ejemplos que ejecuta están en `ejemplos_api.py`.
+- `python verificar_transferencia.py`: comprueba el registro de la prueba de transferencia, en la que lectores que solo tenían el README y docs/api.md pusieron el servicio en marcha (resultado en [docs/prueba_transferencia.md](docs/prueba_transferencia.md)). Hoy termina con 5 de 6 comprobaciones: la meta de cero preguntas al autor no se cumplió en ninguna de las cinco pasadas, y el verificador lo dice.
 - `python verificar_readme.py`: cruza este README con el proyecto. `python probar_en_frio.py` clona el repositorio y sigue los comandos de este README; solo ve lo que está en un commit.
 - `python contar_friccion.py --readme README.md`: cuenta las fricciones del diario de docs/diario_de_friccion.md y comprueba que este README tenga una sección para cada una.
 
@@ -266,6 +273,7 @@ Parte del vocabulario viene del programa en el que nace el proyecto, la Especial
 - `requirements.txt` (la imagen de la API), `requirements-dev.txt` (desarrollo y pruebas) y `.env.example`.
 - `verificar_*.py`, `ejecutar_*.py` y `registrar_*.py`: comprobaciones ejecutables de cada entrega, en la raíz.
 - `ejemplos_api.py` y `generar_api_md.py`: los ejemplos y el generador de `docs/api.md`.
+- `transferencia.py`, `registrar_transferencia.py` y `verificar_transferencia.py`: los datos, el registro y el verificador de la prueba de transferencia.
 - `riesgos.py`, `ataques.py`, `alucinaciones.py` y `dobles.py`: los datos de la matriz de riesgos, la batería de ataques, las sondas y los modelos de mentira.
 
 El índice vectorial se genera en la carpeta `indice` y no se versiona.

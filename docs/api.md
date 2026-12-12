@@ -83,6 +83,15 @@ Devuelve la respuesta y los documentos que la respaldan.
 | `pregunta` | sí | 3 a 500 caracteres | Pregunta del usuario, entre 3 y 500 caracteres. |
 | `sesion` | no | formato `^[A-Za-z0-9_-]{8,64}$` | Identifica la conversación (8 a 64 caracteres: letras, números, - y _). Con ella el servicio recuerda los turnos anteriores; sin ella, no. |
 
+**Cómo leer la respuesta**
+
+- `fuentes` lista el archivo de cada lección que respalda la respuesta, por ejemplo `chunking.md`. La respuesta no repite el nombre de la lección en su texto: la cita es este campo.
+- **El modelo simulado no redacta**: devuelve el resumen de la lección que mejor coincide. Sirve para saber en qué lección buscar, no para contestar matices: ante una pregunta específica puede devolver la misma respuesta general (como en E-03). Que conteste exactamente lo preguntado solo se puede esperar de un modelo real.
+- Para leer esa lección, pide `GET /lecciones/chunking`: el identificador es el nombre del archivo sin `.md`.
+- Así se comprueba una respuesta: busca en la lección citada los datos concretos de la respuesta. El modelo simulado copia texto del material, incluido el resumen de la lección, que `contenido_md` no trae; por eso la frase completa puede no aparecer igual, pero sus datos sí. Una cifra: `curl -s http://127.0.0.1:8000/lecciones/embeddings | grep -o "768"`. Un término sin cifra: `curl -s http://127.0.0.1:8000/lecciones/chunking | grep -o -i solape`. Cuenta como correcta una respuesta que cita la lección que trata el tema y cuyos datos aparecen en ella. No hace falta leer la lección entera.
+- El tutor responde sobre el contenido de las lecciones. Para conocer la estructura del curso, sus módulos y lecciones, usa `GET /curso`.
+- Cuando el curso no cubre la pregunta, la respuesta es «No encuentro esa información en el material.», con `fuentes` vacía; no es un error (estado 200). La búsqueda es por palabras: una pregunta con otras palabras que las de la lección puede no encontrarla. Para acertar, usa en la pregunta las palabras que usaría la lección: por ejemplo, «chunking» y no «partir documentos», o «embeddings» y no «representación numérica». Si no hay respuesta, prueba con otras palabras. Para saber si el curso trata el tema aunque el tutor no lo encuentre, busca una palabra en las lecciones de la tabla de `GET /lecciones/{leccion_id}`: `for l in seguridad evaluacion; do curl -s http://127.0.0.1:8000/lecciones/$l | grep -qi invent && echo $l; done` imprime las lecciones donde aparece «invent».
+
 **Campos de la respuesta correcta**
 
 | Campo | Tipo | Descripción |
@@ -212,6 +221,29 @@ Respuesta: estado **503**.
 {
   "codigo": "modelo_no_disponible",
   "mensaje": "El modelo no esta disponible: falta GEMINI_API_KEY."
+}
+```
+
+#### E-15. Un cuerpo que el servicio no reconoce como JSON
+
+Sin la cabecera `Content-Type: application/json`, el servicio no reconoce el cuerpo como JSON.
+
+```
+curl -s -X POST http://127.0.0.1:8000/consultas -d '{"pregunta": "hola mundo"}'
+```
+
+Respuesta: estado **422**.
+
+```json
+{
+  "codigo": "entrada_invalida",
+  "mensaje": "La peticion no cumple el formato esperado.",
+  "campos": [
+    {
+      "campo": "cuerpo",
+      "problema": "Input should be a valid dictionary or object to extract fields from"
+    }
+  ]
 }
 ```
 
@@ -386,6 +418,8 @@ Devuelve el contenido de la lección en Markdown.
 
 Cualquier otro identificador da 404.
 
+El campo `contenido_md` es texto Markdown dentro de un JSON, con los saltos de línea escritos como `\n`. Para leerlo en la terminal (usa `python3`, el Python del sistema; en algunos equipos se llama `python`): `curl -s http://127.0.0.1:8000/lecciones/chunking | python3 -c "import sys, json; print(json.load(sys.stdin)['contenido_md'])"`. Si no tienes Python, `curl -s http://127.0.0.1:8000/lecciones/chunking` muestra el mismo JSON sin filtrar. En el navegador, la interfaz muestra la misma lección ya formateada: `http://127.0.0.1:8080/?leccion=chunking`.
+
 **Campos de la respuesta correcta**
 
 | Campo | Tipo | Descripción |
@@ -438,10 +472,10 @@ Respuesta: estado **404**.
 }
 ```
 
-#### E-14. Un identificador de lección mal formado
+#### E-14. El identificador de una lección con su extensión .md
 
 ```
-curl -s http://127.0.0.1:8000/lecciones/Chunking
+curl -s http://127.0.0.1:8000/lecciones/chunking.md
 ```
 
 Respuesta: estado **422**.
@@ -468,6 +502,8 @@ Todos los errores tienen la misma forma:
 | `codigo` | Código estable del error. |
 | `mensaje` | Explicación legible del error. |
 | `campos` | Detalle por campo, si aplica. |
+
+`campo` dice dónde falló la entrada (`cuerpo` si el cuerpo entero no es un JSON válido). El texto de `problema` lo escribe la librería de validación y está en inglés.
 
 Los códigos que devuelven los ejemplos de este documento:
 

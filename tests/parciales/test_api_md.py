@@ -116,3 +116,21 @@ def test_el_contrato_declara_el_503_de_salud_y_de_consultas():
     paths = g.app.openapi()["paths"]
     assert "503" in paths["/salud"]["get"]["responses"]
     assert "503" in paths["/consultas"]["post"]["responses"]
+
+
+def test_un_cuerpo_que_no_es_json_se_ejecuta_como_lo_envia_curl():
+    cliente = g.TestClient(g.app, raise_server_exceptions=False)
+    ej = next(e for e in g.EJEMPLOS if e["id"] == "E-15")
+    estado, cuerpo = g.ejecutar(cliente, ej)
+    assert estado == 422
+    assert cuerpo["campos"][0]["campo"] == "cuerpo"
+    orden = g.curl(ej)
+    assert "-H" not in orden and "-d '{\"pregunta\": \"hola mundo\"}'" in orden
+
+
+def test_el_documento_explica_como_leer_fuentes_y_donde_esta_la_estructura_del_curso():
+    texto = g.documento()
+    assert "no repite el nombre de la lección" in texto
+    assert "sin `.md`" in texto
+    assert "estructura del curso" in texto
+    assert "está en inglés" in texto

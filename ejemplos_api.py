@@ -113,8 +113,17 @@ EJEMPLOS = [
     },
     {
         "id": "E-14",
-        "titulo": "Un identificador de lección mal formado",
+        "titulo": "El identificador de una lección con su extensión .md",
         "metodo": "GET",
-        "ruta": "/lecciones/Chunking",
+        "ruta": "/lecciones/chunking.md",
+    },
+    {
+        "id": "E-15",
+        "titulo": "Un cuerpo que el servicio no reconoce como JSON",
+        "metodo": "POST",
+        "ruta": "/consultas",
+        "nota": "Sin la cabecera `Content-Type: application/json`, el servicio no reconoce el cuerpo como JSON.",
+        "cuerpo": '{"pregunta": "hola mundo"}',
+        "cabeceras": {"Content-Type": "application/x-www-form-urlencoded"},
     },
 ]

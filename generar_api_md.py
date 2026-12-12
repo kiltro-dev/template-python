@@ -128,6 +128,8 @@ def curl(ej):
     orden = f"curl -s {BASE}{ej['ruta']}"
     if ej["metodo"] != "GET":
         orden = f"curl -s -X {ej['metodo']} {BASE}{ej['ruta']}"
+    if "cuerpo" in ej:  # curl pone él mismo la cabecera de formulario
+        return f"{orden} -d '{ej['cuerpo']}'"
     if "json" in ej:
         cuerpo = json.dumps(ej["json"], ensure_ascii=False)
         orden = (
@@ -141,7 +143,10 @@ def curl(ej):
 def ejecutar(cliente, ej):
     """Ejecuta el ejemplo y devuelve (estado, cuerpo); el cuerpo es None si no hay."""
     with con_entorno({**ENTORNO_BASE, **ej.get("entorno", {})}), en_silencio():
-        r = cliente.request(ej["metodo"], ej["ruta"], json=ej.get("json"))
+        r = cliente.request(
+            ej["metodo"], ej["ruta"], json=ej.get("json"),
+            content=ej.get("cuerpo"), headers=ej.get("cabeceras"),
+        )
     return r.status_code, (r.json() if r.content else None)
 
 
@@ -173,8 +178,9 @@ def condicion(ej):
 def seccion_ejemplo(cliente, ej, codigos):
     estado, cuerpo = ejecutar(cliente, ej)
     lineas = [f"#### {ej['id']}. {ej['titulo']}", ""]
-    if condicion(ej):
-        lineas += [condicion(ej), ""]
+    for frase in (ej.get("nota"), condicion(ej)):
+        if frase:
+            lineas += [frase, ""]
     lineas += ["```", curl(ej), "```", ""]
     if cuerpo is None:
         lineas += [f"Respuesta: estado **{estado}**, sin cuerpo.", ""]
@@ -213,12 +219,51 @@ def datos_extra(ruta):
         lineas = ["**Campos de la respuesta**", "", "| Campo | Significado |", "|-------|-------------|"]
         lineas += [f"| `{n}` | {t} |" for n, t in SALUD_CAMPOS.items()]
         return lineas + [""]
+    if ruta == "/consultas":
+        return [
+            "**Cómo leer la respuesta**",
+            "",
+            "- `fuentes` lista el archivo de cada lección que respalda la respuesta, por ejemplo `chunking.md`. "
+            "La respuesta no repite el nombre de la lección en su texto: la cita es este campo.",
+            "- **El modelo simulado no redacta**: devuelve el resumen de la lección que mejor coincide. "
+            "Sirve para saber en qué lección buscar, no para contestar matices: ante una pregunta específica "
+            "puede devolver la misma respuesta general (como en E-03). Que conteste exactamente lo preguntado "
+            "solo se puede esperar de un modelo real.",
+            "- Para leer esa lección, pide `GET /lecciones/chunking`: el identificador es el nombre del archivo sin `.md`.",
+            "- Así se comprueba una respuesta: busca en la lección citada los datos concretos de la respuesta. "
+            "El modelo simulado copia texto del material, incluido el resumen de la lección, que `contenido_md` no trae; "
+            "por eso la frase completa puede no aparecer igual, pero sus datos sí. "
+            "Una cifra: `curl -s http://127.0.0.1:8000/lecciones/embeddings | grep -o \"768\"`. "
+            "Un término sin cifra: `curl -s http://127.0.0.1:8000/lecciones/chunking | grep -o -i solape`. "
+            "Cuenta como correcta una respuesta que cita la lección que trata el tema y cuyos datos aparecen en ella. "
+            "No hace falta leer la lección entera.",
+            "- El tutor responde sobre el contenido de las lecciones. Para conocer la estructura del curso, "
+            "sus módulos y lecciones, usa `GET /curso`.",
+            "- Cuando el curso no cubre la pregunta, la respuesta es «No encuentro esa información en el material.», "
+            "con `fuentes` vacía; no es un error (estado 200). La búsqueda es por palabras: una pregunta con otras "
+            "palabras que las de la lección puede no encontrarla. Para acertar, usa en la pregunta las palabras "
+            "que usaría la lección: por ejemplo, «chunking» y no «partir documentos», o «embeddings» y no "
+            "«representación numérica». Si no hay respuesta, prueba con otras palabras. Para saber si el curso trata el tema "
+            "aunque el tutor no lo encuentre, busca una palabra en las lecciones de la tabla de "
+            "`GET /lecciones/{leccion_id}`: "
+            "`for l in seguridad evaluacion; do curl -s http://127.0.0.1:8000/lecciones/$l | grep -qi invent && echo $l; done` "
+            "imprime las lecciones donde aparece «invent».",
+            "",
+        ]
     if ruta == "/lecciones/{leccion_id}":
         lineas = ["**Lecciones que existen**", "", "| Identificador | Título |", "|---------------|--------|"]
         for modulo in logica.describir_curso()["modulos"]:
             for leccion in modulo["lecciones"]:
                 lineas.append(f"| `{leccion['id']}` | {leccion['titulo']} |")
-        return lineas + ["", "Cualquier otro identificador da 404.", ""]
+        return lineas + [
+            "", "Cualquier otro identificador da 404.", "",
+            "El campo `contenido_md` es texto Markdown dentro de un JSON, con los saltos de línea escritos como `\\n`. "
+            "Para leerlo en la terminal (usa `python3`, el Python del sistema; en algunos equipos se llama `python`): "
+            "`curl -s http://127.0.0.1:8000/lecciones/chunking | python3 -c \"import sys, json; "
+            "print(json.load(sys.stdin)['contenido_md'])\"`. Si no tienes Python, `curl -s http://127.0.0.1:8000/lecciones/chunking` "
+            "muestra el mismo JSON sin filtrar. En el navegador, la interfaz muestra la misma "
+            "lección ya formateada: `http://127.0.0.1:8080/?leccion=chunking`.", "",
+        ]
     return []
 
 
@@ -258,7 +303,9 @@ def seccion_errores(spec, codigos):
     lineas = ["## Formato de los errores", "", "Todos los errores tienen la misma forma:", ""]
     lineas += ["| Campo | Descripción |", "|-------|-------------|"]
     lineas += [f"| `{n}` | {e['description']} |" for n, e in campos["properties"].items()]
-    lineas += ["", "Los códigos que devuelven los ejemplos de este documento:", ""]
+    lineas += ["", "`campo` dice dónde falló la entrada (`cuerpo` si el cuerpo entero no es un JSON válido). "
+               "El texto de `problema` lo escribe la librería de validación y está en inglés.", ""]
+    lineas += ["Los códigos que devuelven los ejemplos de este documento:", ""]
     lineas += ["| Estado | Código |", "|--------|--------|"]
     lineas += [f"| {estado} | `{codigo}` |" for estado, codigo in sorted(codigos)]
     return lineas + [""]
