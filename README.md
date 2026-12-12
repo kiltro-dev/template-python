@@ -1,5 +1,15 @@
 # Lucerna
 
+[![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
+[![LangChain](https://img.shields.io/badge/LangChain-RAG-1C3C3C?logo=langchain&logoColor=white)](https://www.langchain.com/)
+[![ChromaDB](https://img.shields.io/badge/ChromaDB-vectores-FF6446)](https://www.trychroma.com/)
+[![Gemini](https://img.shields.io/badge/Gemini-API-8E75B2?logo=googlegemini&logoColor=white)](https://ai.google.dev/)
+[![Licencia](https://img.shields.io/badge/licencia-AGPL--3.0-blue)](LICENSE)
+
+[Demo](#demo) · [Cómo arrancar](#cómo-arrancar) · [Pruebas](#pruebas) · [Arquitectura](#arquitectura) · [Decisiones](#decisiones-técnicas) · [Limitaciones](#limitaciones-conocidas) · [Observatorio](#observatorio-herramienta-aparte) · [Evidencias](#historial-y-evidencias)
+
 Lector de cursos con un tutor que responde citando la lección de donde sale lo que dice. El curso de ejemplo es «Con Fuente» (18 lecciones sobre cómo construir un RAG), el modelo por omisión es simulado y no necesitas clave para probarlo.
 
 Tiene una API (FastAPI) y una interfaz web que la llama por red interna. La API ofrece estas operaciones, todas documentadas en http://127.0.0.1:8000/docs cuando el servicio está arriba:
@@ -8,6 +18,16 @@ Tiene una API (FastAPI) y una interfaz web que la llama por red interna. La API 
 - `POST /consultas`: recibe `{"pregunta": "..."}` (de 3 a 500 caracteres, y opcionalmente una `sesion` para que recuerde la conversación) y devuelve la respuesta con los documentos que la respaldan.
 - `GET /curso` y `GET /lecciones/{leccion_id}`: el índice del curso y el texto de una lección. El identificador va sin extensión: chunking, no chunking.md.
 - `DELETE /sesiones/{sesion}`: olvida una conversación.
+
+## Demo
+
+![Lucerna con el modelo real: una pregunta sobre el tamaño del chunk, la respuesta y la lección que la respalda](docs/captura_interfaz.png)
+
+La interfaz muestra la lección y, a su lado, el chat con el tutor: cada respuesta cita la lección de la que sale.
+
+<!-- Video de la demo: cuando esté publicado, reemplaza este comentario por
+[![Demo en video](docs/miniatura_demo.png)](https://youtu.be/ID_DEL_VIDEO)
+-->
 
 ## Requisitos
 
@@ -128,6 +148,30 @@ Sin Docker, detén cada proceso con Ctrl+C.
 - **`/consultas` responde 422.** El cuerpo debe ser `{"pregunta": "..."}` con la cabecera `Content-Type: application/json` y de 3 a 500 caracteres.
 - **Pedir una lección con su extensión responde 422.** El identificador va sin extensión: «/lecciones/chunking», no «/lecciones/chunking.md».
 
+## Arquitectura
+
+La arquitectura se describe con el [modelo C4](https://c4model.com), que mira el sistema a tres escalas, como un mapa que va del país a la calle. Cada nivel responde una pregunta distinta y tiene su propio diagrama. Los tres juntos están en [docs/diagrama_arquitectura.svg](docs/diagrama_arquitectura.svg), con su exportación en [docs/diagrama_arquitectura.png](docs/diagrama_arquitectura.png).
+
+### Nivel 1: contexto del sistema
+
+¿Quién usa Lucerna y con qué otros sistemas habla? Una persona estudiante la usa desde el navegador, y Gemini, de Google, es un sistema externo opcional: por omisión el modelo es simulado.
+
+<img src="docs/c4/nivel-1-contexto.svg" alt="Nivel 1 de C4: el estudiante usa Lucerna, que puede pedirle respuestas y embeddings a Gemini">
+
+### Nivel 2: contenedores
+
+¿Con qué piezas se ejecuta? Con una interfaz web y una API, más un índice vectorial opcional. En C4, «contenedor» es cualquier aplicación o almacén que se ejecuta por separado: la interfaz y la API corren cada una en su contenedor de Docker, y el índice se monta como volumen.
+
+<img src="docs/c4/nivel-2-contenedores.svg" alt="Nivel 2 de C4: la interfaz llama a la API, que busca en el índice vectorial y puede pedirle respuestas a Gemini">
+
+### Nivel 3: componentes de la API
+
+¿Cómo está hecha la API por dentro? Las rutas delegan en la lógica, y la orquestación coordina la seguridad, la fundamentación, la memoria de la conversación, la recuperación y el modelo. Por omisión la recuperación busca por palabras en el corpus; la búsqueda vectorial y Gemini entran con `RECUPERACION=vectorial` y `MODELO=real`.
+
+<img src="docs/c4/nivel-3-componentes.svg" alt="Nivel 3 de C4: los componentes de la API y cómo se relacionan">
+
+Los cuatro diagramas salen de un único archivo, [docs/c4/generar_c4.py](docs/c4/generar_c4.py): para cambiarlos se edita ahí y se regenera con `python docs/c4/generar_c4.py`, y una prueba falla si los SVG se desfasan. Más detalle en [docs/c4/README.md](docs/c4/README.md).
+
 ## Decisiones técnicas
 
 - **Tutor aumentado, no restringido.** Una respuesta usa los fragmentos del curso como ancla y puede sumar lo que el modelo sabe si lo marca («En general:», «Ejemplo inventado:»). Se prefiere enseñar bien a callar, y se exige honestidad sobre de dónde sale cada cosa. El costo es que esa honestidad depende de la instrucción y de reglas mecánicas que no ven todo (ver las limitaciones).
@@ -150,9 +194,27 @@ Sin Docker, detén cada proceso con Ctrl+C.
 - **Sin cuota, el error es técnico.** Si el proveedor no responde (cuota agotada, red), la búsqueda vectorial responde 503 con el nombre del error del proveedor y todavía no hay un mensaje propio para el estudiante.
 - **No se prueba el modelo real en memoria.** Los verificadores usan modelos de mentira; lo que solo el modelo real muestra se prueba a mano.
 
+## Observatorio (herramienta aparte)
+
+Para ver el texto exacto que cruza la red (la pregunta, el prompt y la respuesta del modelo) existe un observatorio con mitmproxy, en un repositorio aparte: `lucerna-observatorio`. Corre en paralelo, Lucerna no lo conoce (solo recibe variables de entorno al arrancar) y no forma parte de este proyecto ni de su entrega. Es solo para depurar en tu máquina: captura el texto de las preguntas, que la API nunca guarda, porque sus registros llevan longitudes y conteos.
+
+<!-- Enlace: agrega aquí la URL del repositorio del observatorio cuando se publique. -->
+
 ## Historial y evidencias
 
-La miniaplicación y el servicio RAG de la carpeta `src/` (Módulos 1 y 2), los registros de sus ensayos limpios y el inventario completo de comandos hasta B42 están en docs/historial_gates.md.
+La entrega se apoya en documentos que se pueden leer y, casi todos, comprobar con un comando de la sección Pruebas.
+
+| Documento | Qué contiene |
+|---|---|
+| [Historial de los Gates 1 y 2](docs/historial_gates.md) | La miniaplicación y el servicio RAG de `src/` (Módulos 1 y 2), los registros de sus ensayos y el inventario de comandos hasta B42. |
+| [Matriz de pruebas](docs/matriz_pruebas.md) y [la del caso modelo](docs/matriz_modelo.md) | Los escenarios, lo que se espera de cada uno y su resultado. |
+| [Matriz de riesgos](docs/matriz_riesgos.md) | Los riesgos con sus mitigaciones y la evidencia ejecutable de cada una. |
+| [Registro de alucinaciones](docs/registro_alucinaciones.md) | Las sondas de afirmaciones inventadas, cuáles se detectan y cuáles son limitaciones declaradas. |
+| [Diario de fricción](docs/diario_de_friccion.md) | Lo que costó ejecutar el proyecto sin un README completo, y la sección que lo habría evitado. |
+| [Verificación cruzada del despliegue](docs/verificacion_cruzada.md) | La revisión del despliegue con Compose contra sus criterios. |
+| [Registro de ejecución](docs/registro_ejecucion.md) | La ejecución de la composición y sus resultados. |
+| [El corpus](docs/corpus.md) | Cómo se arma el curso que sirven la página y el bot. |
+| [Componentes de respaldo](docs/respaldos.md) | Qué pasa cuando el modelo real no está disponible. |
 
 ## Estructura del repositorio
 
@@ -160,7 +222,7 @@ La miniaplicación y el servicio RAG de la carpeta `src/` (Módulos 1 y 2), los 
 - `interfaz/`: la página web y su contenedor.
 - `corpus/con-fuente/`: el curso, con su configuración y las preguntas de evaluación.
 - `tests/`: la suite pytest; `tests/parciales/` tiene las pruebas de componentes.
-- `docs/`: fichas, matrices, registros y diario del proyecto.
+- `docs/`: fichas, matrices, registros, el diario del proyecto y los diagramas C4 (`docs/c4/`).
 - `src/`: la miniaplicación y el servicio RAG de los Módulos 1 y 2.
 - `compose.yaml`, `Dockerfile` y `interfaz/Dockerfile`: cómo se construye y se levanta.
 - `requirements.txt` (la imagen de la API), `requirements-dev.txt` (desarrollo y pruebas) y `.env.example`.
