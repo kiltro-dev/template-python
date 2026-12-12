@@ -39,6 +39,8 @@ Lucerna se compone de una API (FastAPI) y una interfaz web que la llama por red 
 - `GET /curso` y `GET /lecciones/{leccion_id}`: el índice del curso y el texto de una lección. El identificador va sin extensión: chunking, no chunking.md.
 - `DELETE /sesiones/{sesion}`: olvida una conversación.
 
+El detalle de cada operación (qué recibe, qué devuelve, sus errores y ejemplos con su respuesta real) está en [docs/api.md](docs/api.md), un documento que se genera ejecutando los ejemplos contra el servicio.
+
 ## Demo
 
 ![Lucerna con el modelo real: una pregunta sobre el tamaño del chunk, la respuesta y la lección que la respalda](docs/captura_interfaz.png)
@@ -170,6 +172,7 @@ Las pruebas del modelo real y las del Gate 2 (ver [Historial y evidencias](#hist
 - `python verificar_mitigaciones.py`: la batería de ataques, las alucinaciones inventadas y las fugas de datos contra modelos de mentira. Con `--solo-salida` apaga el filtro de entrada y comprueba la segunda capa.
 - `python verificar_riesgos.py`: la matriz de riesgos (`riesgos.py`): ejecuta la evidencia de cada mitigación. Si cambias un riesgo, regenera el registro con `python riesgos.py --escribir`. Es distinta de `src/matriz_riesgos.py`, la matriz de riesgos del Módulo 2.
 - `python registrar_alucinaciones.py`: pasa las sondas de `alucinaciones.py` por el detector; con `--escribir` deja docs/registro_alucinaciones.md.
+- `python generar_api_md.py --comprobar`: comprueba que docs/api.md coincide con lo que el servicio devuelve; sin `--comprobar`, lo regenera. Los ejemplos que ejecuta están en `ejemplos_api.py`.
 - `python verificar_readme.py`: cruza este README con el proyecto. `python probar_en_frio.py` clona el repositorio y sigue los comandos de este README; solo ve lo que está en un commit.
 - `python contar_friccion.py --readme README.md`: cuenta las fricciones del diario de docs/diario_de_friccion.md y comprueba que este README tenga una sección para cada una.
 
@@ -262,6 +265,7 @@ Parte del vocabulario viene del programa en el que nace el proyecto, la Especial
 - `compose.yaml`, `Dockerfile` y `interfaz/Dockerfile`: cómo se construye y se levanta.
 - `requirements.txt` (la imagen de la API), `requirements-dev.txt` (desarrollo y pruebas) y `.env.example`.
 - `verificar_*.py`, `ejecutar_*.py` y `registrar_*.py`: comprobaciones ejecutables de cada entrega, en la raíz.
+- `ejemplos_api.py` y `generar_api_md.py`: los ejemplos y el generador de `docs/api.md`.
 - `riesgos.py`, `ataques.py`, `alucinaciones.py` y `dobles.py`: los datos de la matriz de riesgos, la batería de ataques, las sondas y los modelos de mentira.
 
 El índice vectorial se genera en la carpeta `indice` y no se versiona.

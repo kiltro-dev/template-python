@@ -62,10 +62,23 @@ def _ruta(request):
 ERRORES = {
     404: {"model": ErrorRespuesta, "description": "El recurso no existe."},
     422: {"model": ErrorRespuesta, "description": "Entrada invalida."},
+    503: {
+        "model": ErrorRespuesta,
+        "description": "El modelo o la busqueda en el material no estan disponibles.",
+    },
 }
 
 
-@app.get("/salud", tags=["sistema"], summary="Comprobar el servicio")
+@app.get(
+    "/salud",
+    tags=["sistema"],
+    summary="Comprobar el servicio",
+    responses={
+        503: {
+            "description": "No hay modelo o busqueda disponible: el cuerpo trae estado error y el motivo."
+        }
+    },
+)
 def salud():
     modelo = "configurado" if config.modelo_configurado() else "sin clave"
     modo = config.recuperacion()
@@ -96,7 +109,7 @@ def salud():
     response_model_exclude_none=True,
     tags=["consultas"],
     summary="Consultar el material",
-    responses={422: ERRORES[422]},
+    responses={422: ERRORES[422], 503: ERRORES[503]},
 )
 def consultar(consulta: Consulta):
     """Devuelve la respuesta y los documentos que la respaldan."""
