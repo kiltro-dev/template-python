@@ -55,6 +55,13 @@ class ModeloReal:
         except cadenas.ErrorProveedor as error:
             raise ModeloNoDisponible(str(error)) from None
 
+    @staticmethod
+    def instrucciones():
+        """Los textos internos que la limpieza de salida no deja salir."""
+        from servicio.rag import cadenas
+
+        return [cadenas.INSTRUCCION_SISTEMA, cadenas.INSTRUCCION_SUGERENCIA]
+
     def sugerir(self, mensaje, curso, titulos, sesion=None):
         """Solo la pieza real conversa cuando no hay material."""
         from servicio.rag import cadenas

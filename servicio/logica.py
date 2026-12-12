@@ -5,7 +5,7 @@ con el modelo que elige `servicio/respaldo.py` (Bloque 41). Las lecciones
 salen del corpus (`servicio/corpus.py`), la misma fuente que usa el bot.
 """
 
-from servicio import cadena, conversacion, corpus, observabilidad, respaldo
+from servicio import cadena, conversacion, corpus, observabilidad, respaldo, seguridad
 
 
 def construir_lecciones(curso):
@@ -42,12 +42,16 @@ def sugerir(pregunta, texto, sesion=None):
     if texto != cadena.SIN_INFORMACION:
         return None
     try:
-        orientar = getattr(respaldo.elegir_modelo(), "sugerir", None)
+        modelo = respaldo.elegir_modelo()
+        orientar = getattr(modelo, "sugerir", None)
         if orientar is None:
             return None
         curso = corpus.curso_activo()
         titulos = [leccion.metadatos.titulo for leccion in curso.lecciones]
         mensaje = orientar(pregunta, curso, titulos, sesion)
+        if mensaje:
+            # La orientación no pasa por la cadena: también se limpia antes de salir.
+            mensaje = seguridad.limpiar_salida(mensaje, internos=cadena.instrucciones_internas(modelo))
     except Exception as error:  # la sugerencia es un extra: nunca tumba la consulta
         observabilidad.anotar(sugerencia_fallo=type(error).__name__)
         # Sin esto el estudiante vería "No encuentro esa información", igual que una abstención

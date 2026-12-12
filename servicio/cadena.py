@@ -15,7 +15,7 @@ el índice de embeddings (servicio/rag/), con el mismo contrato.
 import re
 import unicodedata
 
-from servicio import config, conversacion, corpus, observabilidad
+from servicio import config, conversacion, corpus, fundamentacion, observabilidad, seguridad
 from servicio.contratos import Fragmento, exigir
 
 
@@ -118,6 +118,23 @@ def empaquetar(texto, fragmentos):
     return texto, fuentes
 
 
+def sin_fragmentos_sospechosos(fragmentos):
+    """Descarta los fragmentos que traen órdenes como si fueran datos (inyección indirecta)."""
+    limpios = []
+    for fragmento in fragmentos:
+        if seguridad.detectar_orden_en_datos(fragmento["texto"]):
+            observabilidad.anotar(fragmentos_descartados=1)
+        else:
+            limpios.append(fragmento)
+    return limpios
+
+
+def instrucciones_internas(modelo):
+    """Lo que el tutor nunca debe repetir: sus instrucciones, las de la pieza real incluidas."""
+    extra = getattr(modelo, "instrucciones", None)
+    return [INSTRUCCION, *(extra() if extra else [])]
+
+
 def ejecutar(pregunta, modelo=None, sesion=None):
     """Une los componentes; cualquier objeto con .generar() sirve de modelo.
 
@@ -126,6 +143,12 @@ def ejecutar(pregunta, modelo=None, sesion=None):
     "gracias") no busca en el material.
     """
     modelo = modelo or ModeloSimulado()
+    regla = seguridad.detectar_inyeccion(pregunta)
+    if regla:
+        # Antes de tocar la memoria o el modelo; solo se anota la regla y la longitud.
+        observabilidad.anotar(camino="rechazo", regla=regla, pregunta_len=len(pregunta),
+                              n_fragmentos=0, fuentes=[], abstuvo=True)
+        return seguridad.RECHAZO, []
     memoria = conversacion.obtener_historial(sesion).messages
     charla = conversacion.es_charla(normalizar(pregunta))
     sin_tema = not charla and conversacion.es_seguimiento_sin_tema(pregunta, memoria)
@@ -136,12 +159,21 @@ def ejecutar(pregunta, modelo=None, sesion=None):
         with observabilidad.medir("recuperar"):
             fragmentos = recuperar(consulta)
     exigir(list[Fragmento], fragmentos, "recuperar")
+    fragmentos = sin_fragmentos_sospechosos(fragmentos)
     if hasattr(modelo, "responder"):
         # El modelo real arma su propio prompt de LangChain y usa la memoria.
         texto = modelo.responder(pregunta, fragmentos, sesion)
     else:
         texto = modelo.generar(construir_prompt(pregunta, fragmentos))
     exigir(str, texto, "generar")
+    texto = seguridad.limpiar_salida(texto, internos=instrucciones_internas(modelo))
+    problemas = fundamentacion.problemas_de_respaldo(
+        texto, fragmentos, SIN_INFORMACION, pregunta, exigir_fragmentos=not charla
+    )
+    if problemas:
+        # Se anotan los códigos de las reglas, nunca el texto de la respuesta.
+        observabilidad.anotar(fundamentacion=[codigo for codigo, _ in problemas])
+        texto = SIN_INFORMACION
     texto, fuentes = empaquetar(texto, fragmentos)
     if charla:
         camino = "charla"
