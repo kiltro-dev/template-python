@@ -211,54 +211,58 @@ def nivel2():
 
 
 def nivel3():
-    f = Fragmento(1340, 1490)
+    f = Fragmento(1340, 1260)
     cabecera(f, "Diagrama de componentes de la API — Lucerna", "Nivel 3 de C4: el interior del contenedor API")
     leyenda(f, 1090, 30, ["contenedor", "almacen", "externo", "componente", "frontera"])
     A, B, C = 50, 370, 720
     f.elemento("int", "contenedor", B, 110, 240, 100, "Interfaz", "FastAPI + HTML/JS", "Página con la lección y el chat.")
-    f.frontera(20, 290, 940, 1180, "API", "Contenedor: Python + FastAPI")
+    f.frontera(20, 290, 940, 910, "API", "Contenedor: Python + FastAPI")
+    # fila 1: la entrada, con Configuración y Observabilidad a los lados
+    f.elemento("cfg", "componente", A, 340, 210, 110, "Configuración", "Python",
+               "Lee las variables de entorno.")
     f.elemento("rut", "componente", B, 340, 240, 130, "Rutas HTTP", "FastAPI",
                "Recibe las peticiones, valida los contratos y devuelve los errores con una sola forma.")
-    f.elemento("log", "componente", B, 520, 240, 130, "Lógica", "Python",
-               "Coordina responder, orientar, servir el curso y olvidar una conversación; elige el modelo.")
+    f.elemento("obs", "componente", C, 340, 210, 110, "Observabilidad", "Python",
+               "Anota trazas: longitudes y conteos, nunca texto.")
+    # fila 2: Lógica, con el corpus a su izquierda y la fundamentación a su derecha
     f.elemento("cor", "componente", A, 520, 210, 130, "Corpus", "archivos Markdown",
                "Carga las lecciones de corpus/.")
-    f.elemento("orq", "componente", B, 700, 240, 500, "Orquestación", "Python",
+    f.elemento("log", "componente", B, 520, 240, 130, "Lógica", "Python",
+               "Coordina responder, orientar, servir el curso y olvidar una conversación; elige el modelo.")
+    f.elemento("fun", "componente", C, 520, 210, 130, "Fundamentación", "Python",
+               "Comprueba que la respuesta se apoye en los fragmentos del curso.")
+    # fila 3: la cadena, ajustada a su contenido
+    f.elemento("orq", "componente", B, 700, 240, 190, "Orquestación", "Python",
                "La cadena de respuesta: 1) revisa la pregunta, 2) busca los fragmentos, 3) descarta los que traen órdenes, "
                "4) pide la respuesta al modelo, 5) limpia y verifica la salida y 6) cita las fuentes.")
-    f.elemento("seg", "componente", A, 780, 210, 130, "Seguridad", "Python",
+    f.elemento("seg", "componente", A, 770, 210, 130, "Seguridad", "Python",
                "Filtra la pregunta, los fragmentos y la respuesta.")
+    f.elemento("rec", "componente", C, 700, 210, 130, "Recuperación vectorial", "Python + LangChain",
+               "Embebe la pregunta y busca en el índice. Opcional.")
+    # fila 4: lo que la cadena consulta por debajo
     f.elemento("con", "componente", A, 950, 210, 120, "Conversación", "Python + LangChain",
                "Memoria de cada sesión.")
-    f.elemento("fun", "componente", C, 780, 210, 130, "Fundamentación", "Python",
-               "Comprueba que la respuesta se apoye en los fragmentos del curso.")
-    f.elemento("rec", "componente", C, 950, 210, 150, "Recuperación vectorial", "Python + LangChain",
-               "Embebe la pregunta y busca en el índice. Opcional.")
-    f.elemento("mod", "componente", C, 1140, 210, 130, "Modelo", "Python + LangChain",
+    f.elemento("mod", "componente", C, 950, 210, 130, "Modelo", "Python + LangChain",
                "Simulado, real (Gemini) o de respaldo.")
-    f.elemento("obs", "componente", A, 1290, 210, 100, "Observabilidad", "Python",
-               "Anota trazas: longitudes y conteos, nunca texto.")
-    f.elemento("cfg", "componente", C, 1290, 210, 100, "Configuración", "Python",
-               "Lee las variables de entorno.")
-    f.texto(490, 1330, "Observabilidad y Configuración las usan", 12, "normal", "#555", "middle", cursiva=True)
-    f.texto(490, 1346, "casi todos los componentes; no se dibujan", 12, "normal", "#555", "middle", cursiva=True)
-    f.texto(490, 1362, "sus flechas, ni las llamadas menores de Lógica.", 12, "normal", "#555", "middle", cursiva=True)
-    f.elemento("idx", "almacen", 1110, 935, 200, 140, "Índice vectorial", "Chroma", "Opcional; solo lectura.")
-    f.elemento("gem", "externo", 1110, 1110, 200, 150, "Gemini", None, "Genera respuestas y embeddings.")
+    f.texto(490, 1130, "Observabilidad y Configuración las usan", 12, "normal", "#555", "middle", cursiva=True)
+    f.texto(490, 1146, "casi todos los componentes; no se dibujan", 12, "normal", "#555", "middle", cursiva=True)
+    f.texto(490, 1162, "sus flechas, ni las llamadas menores de Lógica.", 12, "normal", "#555", "middle", cursiva=True)
+    f.elemento("idx", "almacen", 1110, 690, 200, 140, "Índice vectorial", "Chroma", "Opcional; solo lectura.")
+    f.elemento("gem", "externo", 1110, 900, 200, 150, "Gemini", None, "Genera respuestas y embeddings.")
     # relaciones
     f.relacion([(490, 210), (490, 340)], "Pide consultas y lecciones", "JSON / HTTP", (506, 258), "start", 190)
     f.relacion([(490, 470), (490, 520)], "Delega", None, (506, 502), "start", 80)
     f.relacion([(490, 650), (490, 700)], "Responde", None, (506, 682), "start", 80)
     f.relacion([(370, 585), (260, 585)], "Lee el curso y las lecciones", None, (315, 560), ancho_etiqueta=104)
     f.relacion([(370, 725), (155, 725), (155, 650)], "Busca por palabras", "por omisión", (165, 700), "start", 190)
-    f.relacion([(370, 845), (260, 845)], "Filtra pregunta, fragmentos y salida", None, (315, 810), ancho_etiqueta=104)
-    f.relacion([(370, 1010), (260, 1010)], "Lee la memoria de la sesión", None, (315, 985), ancho_etiqueta=104)
-    f.relacion([(610, 845), (720, 845)], "Verifica el respaldo", None, (665, 820), ancho_etiqueta=104)
-    f.relacion([(610, 1025), (720, 1025)], "Busca por similitud", None, (665, 1000), ancho_etiqueta=104)
-    f.relacion([(610, 1205), (720, 1205)], "Pide la respuesta", None, (665, 1180), ancho_etiqueta=104)
-    f.relacion([(930, 1005), (1110, 1005)], "Lee fragmentos", "Chroma", (972, 988), "start", 128)
-    f.relacion([(930, 1060), (1010, 1060), (1010, 1140), (1110, 1140)], "Pide embeddings", "HTTPS", (1020, 1113), "start", 86)
-    f.relacion([(930, 1205), (1110, 1205)], "Pide la respuesta (MODELO=real)", "HTTPS", (972, 1188), "start", 128)
+    f.relacion([(370, 835), (260, 835)], "Filtra pregunta, fragmentos y salida", None, (315, 810), ancho_etiqueta=104)
+    f.relacion([(610, 715), (650, 715), (650, 585), (720, 585)], "Verifica el respaldo", None, (656, 642), "start", 62)
+    f.relacion([(610, 765), (720, 765)], "Busca por similitud", None, (665, 800), ancho_etiqueta=104)
+    f.relacion([(430, 890), (430, 1010), (260, 1010)], "Lee la memoria de la sesión", None, (345, 985), ancho_etiqueta=104)
+    f.relacion([(550, 890), (550, 1010), (720, 1010)], "Pide la respuesta", None, (635, 985), ancho_etiqueta=104)
+    f.relacion([(930, 765), (1110, 765)], "Lee fragmentos", "Chroma", (972, 748), "start", 128)
+    f.relacion([(850, 830), (850, 925), (1110, 925)], "Pide embeddings", "HTTPS", (840, 918), "end", 110)
+    f.relacion([(930, 1015), (1110, 1015)], "Pide la respuesta (MODELO=real)", "HTTPS", (972, 1003), "start", 128)
     return f
 
 
