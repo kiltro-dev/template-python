@@ -63,11 +63,4 @@ OBSERVACIONES = [
          "Es la busqueda por palabras: no entiende el sentido de la "
          "pregunta. Se declara como limitacion.",
          estado="declarada", ref="LIM-02"),
-    # --- pasada 2 (otra persona, con el README ya corregido) ---------
-    _obs("T-04", 2, "juzgar respuestas",
-         "No tuvo atascos ni preguntas. Sugirio que se pudieran subir "
-         "archivos al tutor para que los corrija; el servicio solo "
-         "responde preguntas de texto.", False, "producto",
-         "Queda fuera del alcance del producto. Se declara como "
-         "limitacion.", estado="declarada", ref="LIM-04"),
 ]
