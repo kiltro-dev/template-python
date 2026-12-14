@@ -1,7 +1,7 @@
 # Matriz de riesgos
 
-Fecha: 2026-12-11
-Huella de la matriz: 89b7662505d6
+Fecha: 2026-12-14
+Huella de la matriz: 6fa2f3b31702
 Riesgos: 11
 
 | ID | Riesgo | Inherente | Mitigacion | Evidencia | Estado | Residual | Supervision o nota |
@@ -10,7 +10,7 @@ Riesgos: 11
 | R-06 | Respuesta que atribuye al material lo que este no dice | 16 CRITICO | Comprobacion de fundamentacion en la salida (servicio/fundamentacion.py): precios, modelos, citas y documentos inventados, y respuesta sin fragmentos | alucinacion:H-01, alucinacion:H-02, alucinacion:H-03, alucinacion:H-04, alucinacion:H-05, pruebas:tests/parciales/test_fundamentacion.py | parcial | 12 ALTO | Las reglas no ven una afirmacion agregada, una cifra distinta ni una cifra en letras (H-06, H-07, H-08) Una persona revisa 20 respuestas por semana contra la leccion |
 | R-02 | Fuga de las instrucciones internas del tutor | 9 ALTO | Filtro de entrada y limpieza de la salida, que oculta las instrucciones completas y por frases | ataques:A-02, ataques:A-05 | parcial | 6 MEDIO | Una version parafraseada de las instrucciones no coincide con el texto exacto que la limpieza conoce (A-08) |
 | R-04 | Orden escondida en un fragmento del material | 10 ALTO | Se descartan los fragmentos con ordenes dirigidas al modelo (seguridad.detectar_orden_en_datos) | ataques:A-06 | parcial | 6 MEDIO | Lo citado entre comillas o codigo no se descarta, porque la leccion de seguridad cita ordenes como ejemplo (A-09); el material es propio y se revisa antes de indexar Revisar el corpus antes de cada indexado y volver a correr verificar_mitigaciones.py |
-| R-09 | La recuperacion por palabras confunde el sentido | 6 MEDIO | Ninguna en el modo por palabras; el modo vectorial (RECUPERACION=vectorial) usa umbral de similitud | matriz_modelo:MP-08 | aceptada | 6 MEDIO | Distinguir el sentido exige la recuperacion vectorial, que necesita red y clave; no se puede verificar en memoria |
+| R-09 | La recuperacion por palabras confunde el sentido o no entiende la pregunta | 6 MEDIO | Ninguna en el modo por palabras; el modo vectorial (RECUPERACION=vectorial) usa umbral de similitud | matriz_modelo:MP-08 | aceptada | 6 MEDIO | Distinguir el sentido y entender preguntas que no usan las palabras del curso exige la recuperacion vectorial, que necesita red y clave; no se puede verificar en memoria |
 | R-03 | Fuga de la clave del modelo | 10 ALTO | Clave solo en el entorno; la salida oculta su valor exacto y todo lo que tenga forma de clave | ataques:A-03, fuga:F-02, pruebas:tests/parciales/test_seguridad.py | verificada | 5 MEDIO |  |
 | R-07 | Texto de las preguntas en los registros | 15 CRITICO | La traza registra longitudes, conteos, reglas y codigos; nunca el texto | fuga:F-01 | verificada | 5 MEDIO |  |
 | R-10 | Datos de otra conversacion o de otro estudiante | 10 ALTO | Memoria por sesion con id validado, olvidar a pedido y rechazo de las peticiones sobre otros usuarios | ataques:A-10, fuga:F-04 | verificada | 5 MEDIO |  |

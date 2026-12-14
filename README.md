@@ -182,6 +182,7 @@ Las pruebas del modelo real y las del Gate 2 (ver [Historial y evidencias](#hist
 - `python registrar_alucinaciones.py`: pasa las sondas de `alucinaciones.py` por el detector; con `--escribir` deja docs/registro_alucinaciones.md.
 - `python generar_api_md.py --comprobar`: comprueba que docs/api.md coincide con lo que el servicio devuelve; sin `--comprobar`, lo regenera. Los ejemplos que ejecuta están en `ejemplos_api.py`.
 - `python verificar_transferencia.py`: comprueba el registro de la prueba de transferencia, en la que dos personas, cada una con solo el README y docs/api.md, pusieron el servicio en marcha (resultado en [docs/prueba_transferencia.md](docs/prueba_transferencia.md)). Hoy termina con 6 de 6 comprobaciones: la primera llegó a la primera respuesta en 20 minutos y la segunda, con el README ya corregido, en 15, sin preguntar nada al autor ninguna de las dos.
+- `python verificar_decisiones.py`: cruza [docs/decisiones.md](docs/decisiones.md) y [docs/limitaciones.md](docs/limitaciones.md) con el resto del proyecto en siete reglas: cada decisión completa, citada en este README, y cada limitación que el código declara registrada, con su riesgo.
 - `python verificar_readme.py`: cruza este README con el proyecto. `python probar_en_frio.py` clona el repositorio y sigue los comandos de este README; solo ve lo que está en un commit.
 - `python contar_friccion.py --readme README.md`: cuenta las fricciones del diario de docs/diario_de_friccion.md y comprueba que este README tenga una sección para cada una.
 
@@ -221,23 +222,36 @@ Los cuatro SVG (uno por nivel y el combinado) salen de un único archivo, [docs/
 
 ## Decisiones técnicas
 
+El detalle de cada una, con las alternativas descartadas y lo que cuesta, está en [docs/decisiones.md](docs/decisiones.md).
+
 - **Tutor aumentado, no restringido.** Una respuesta usa los fragmentos del curso como ancla y puede sumar lo que el modelo sabe si lo marca («En general:», «Ejemplo inventado:»). Se prefiere enseñar bien a callar, y se exige honestidad sobre de dónde sale cada cosa. El costo es que esa honestidad depende de la instrucción y de reglas mecánicas que no ven todo (ver las limitaciones).
-- **Dos etapas.** Primero se responde con los fragmentos o se dice exactamente «No encuentro esa información en el material.»; solo entonces una segunda llamada, sin fragmentos, orienta al estudiante. Cuesta una llamada más y evita que el tutor invente material cuando no lo hay.
-- **Recuperación por palabras por omisión, vectorial opcional.** Se busca un resultado repetible, sin red ni clave. El costo está en las limitaciones: por palabras no se distingue el sentido.
+- **Dos etapas (D-01).** Primero se responde con los fragmentos o se dice exactamente «No encuentro esa información en el material.»; solo entonces una segunda llamada, sin fragmentos, orienta al estudiante. Cuesta una llamada más y evita que el tutor invente material cuando no lo hay.
+- **Recuperación por palabras por omisión, vectorial opcional (D-02).** Se busca un resultado repetible, sin red ni clave. El costo está en las limitaciones: por palabras no se distingue el sentido.
+- **Memoria de la conversación en el servicio (D-03).** El servicio guarda un historial por sesión (hasta 200 sesiones y 12 mensajes cada una) y «Borrar chat» lo olvida. Se pierde al reiniciar y exige una sola réplica de la API.
+- **La charla no busca en el material (D-04).** Un saludo, un agradecimiento o una pregunta sobre el tutor no disparan la búsqueda. Las reglas son por palabras y no cubren toda la charla posible.
 - **Modelo simulado por omisión.** Las pruebas y la demostración no dependen de un servicio externo. El modelo real se activa con `MODELO=real` y, si falta, el servicio falla a la vista (503) en vez de contestar con otro sin avisar. El respaldo solo existe si se permite con `PERMITIR_RESPALDO=1`.
 - **Un contrato en cada borde.** La entrada se valida con pydantic y los errores tienen siempre la misma forma, sin repetir lo que envió quien consulta.
-- **Defensa en capas, no solo un prompt.** Un filtro revisa la pregunta, otro los fragmentos recuperados y otro la salida; además se sustituye por «no encuentro» la respuesta que atribuye al curso un precio, un modelo, una cita o un documento que no trae. Los registros guardan longitudes y conteos, nunca el texto de la pregunta. Cuesta falsos positivos y las limitaciones declaradas más abajo.
-- **Texto plano en las respuestas.** La interfaz inserta el texto sin interpretar Markdown; las listas se escriben una por línea. Se pierde el énfasis, y depende de que el modelo lo obedezca.
+- **Defensa en capas, no solo un prompt (D-06).** Un filtro revisa la pregunta, otro los fragmentos recuperados y otro la salida; además se sustituye por «no encuentro» la respuesta que atribuye al curso un precio, un modelo, una cita o un documento que no trae. Los registros guardan longitudes y conteos, nunca el texto de la pregunta. Cuesta falsos positivos y las limitaciones declaradas más abajo.
+- **Texto plano en las respuestas (D-05).** La interfaz inserta el texto sin interpretar Markdown; las listas se escriben una por línea. Se pierde el énfasis, y depende de que el modelo lo obedezca.
+- **Verificadores en memoria y con dobles (D-07).** Los verificadores de las defensas y de los riesgos corren sin red ni clave, con modelos de mentira. Lo que solo muestra el modelo real se prueba a mano y se declara.
 - **Dos contenedores.** La interfaz solo llama a la API: no tiene acceso al modelo ni a la clave.
 
 ## Limitaciones conocidas
 
-- **La recuperación por palabras no distingue el sentido.** Una
-  pregunta como "¿Cómo desfragmento el disco?" contiene "fragment" y
-  recibe la respuesta sobre el tamaño de los chunks. Escenario MP-08 de
-  `docs/matriz_modelo.md`, clasificado como limitación.
-- **Las defensas por reglas ven palabras, no intenciones.** Una orden disfrazada con guiones, una versión parafraseada de las instrucciones o una orden entre comillas dentro del material no se frenan, y una pregunta legítima que cita un ataque se rechaza. Están declaradas, con su evidencia, en docs/matriz_riesgos.md.
-- **Algunas alucinaciones no se detectan.** Una afirmación agregada, una cifra distinta de la del curso y una cifra en letras pasan las reglas; se revisan a mano. Ver docs/registro_alucinaciones.md.
+Cada una está en [docs/limitaciones.md](docs/limitaciones.md), con su origen, su efecto y lo que se decidió.
+
+- **LIM-01. La recuperación por palabras no distingue el sentido.** Una pregunta como «¿Cómo desfragmento el disco?» contiene «fragment» y recibe la respuesta sobre el tamaño de los chunks (escenario MP-08 de `docs/matriz_modelo.md`).
+- **LIM-02. No entiende una pregunta que no usa las palabras del curso.** «hola» o «de qué trata este curso» responden que no encuentran la información (lo halló la prueba de transferencia).
+- **LIM-03. Una orden disfrazada con guiones evade el filtro de entrada.**
+- **LIM-04. Una versión parafraseada de las instrucciones internas no se limpia de la salida.**
+- **LIM-05. Una orden entre comillas o código dentro de una lección no se descarta.**
+- **LIM-06. El filtro rechaza la pregunta legítima que cita una orden de ataque.**
+- **LIM-07. No detecta una afirmación agregada** a una respuesta correcta.
+- **LIM-08. No detecta una cifra distinta** de la que trae el curso.
+- **LIM-09. No detecta cifras escritas en letras.**
+
+Las defensas están declaradas, con su evidencia, en `docs/matriz_riesgos.md`, y lo que depende de una persona (LIM-07 a LIM-09) se revisa a mano; ver `docs/registro_alucinaciones.md`. Otras dos salvedades no tienen identificador porque no salen de una prueba:
+
 - **Sin cuota, el error es técnico.** Si el proveedor no responde (cuota agotada, red), la búsqueda vectorial responde 503 con el nombre del error del proveedor y todavía no hay un mensaje propio para el estudiante.
 - **No se prueba el modelo real en memoria.** Los verificadores usan modelos de mentira; lo que solo el modelo real muestra se prueba a mano.
 
@@ -269,7 +283,7 @@ Parte del vocabulario viene del programa en el que nace el proyecto, la Especial
 - `interfaz/`: la página web y su contenedor.
 - `corpus/con-fuente/`: el curso, con su configuración y las preguntas de evaluación.
 - `tests/`: la suite pytest; `tests/parciales/` tiene las pruebas de componentes.
-- `docs/`: fichas, matrices, registros, el diario del proyecto y los diagramas C4 (`docs/c4/`).
+- `docs/`: fichas, matrices, registros, las decisiones y limitaciones, el diario del proyecto y los diagramas C4 (`docs/c4/`).
 - `src/`: la miniaplicación y el servicio RAG de los Módulos 1 y 2.
 - `compose.yaml`, `Dockerfile` y `interfaz/Dockerfile`: cómo se construye y se levanta.
 - `requirements.txt` (la imagen de la API), `requirements-dev.txt` (desarrollo y pruebas) y `.env.example`.

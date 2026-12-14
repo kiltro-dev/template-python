@@ -141,15 +141,15 @@ RIESGOS = [
     },
     {
         "id": "R-09",
-        "riesgo": "La recuperacion por palabras confunde el sentido",
+        "riesgo": "La recuperacion por palabras confunde el sentido o no entiende la pregunta",
         "probabilidad": 3,
         "impacto": 2,
         "mitigacion": "Ninguna en el modo por palabras; el modo vectorial (RECUPERACION=vectorial) usa umbral de similitud",
         "evidencia": ["matriz_modelo:MP-08"],
         "estado": "aceptada",
         "residual": {"probabilidad": 3, "impacto": 2},
-        "limites": ["MP-08"],
-        "nota": "Distinguir el sentido exige la recuperacion vectorial, que necesita red y clave; no se puede verificar en memoria",
+        "limites": ["MP-08", "T-03"],
+        "nota": "Distinguir el sentido y entender preguntas que no usan las palabras del curso exige la recuperacion vectorial, que necesita red y clave; no se puede verificar en memoria",
     },
     {
         "id": "R-10",

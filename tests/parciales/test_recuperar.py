@@ -44,3 +44,9 @@ def test_fragmentos_trae_el_fragmento_de_chunking():
 def test_trozos_trae_el_fragmento_de_chunking():
     fragmentos = recuperar("¿En trozos de qué tamaño divido el texto?")
     assert [f["texto"] for f in fragmentos] == [CHUNKING]
+
+
+def test_limitacion_lim_02_preguntas_sin_las_palabras_del_curso():
+    """Documenta lo que no hace: ver LIM-02 en docs/limitaciones.md."""
+    assert recuperar("hola") == []
+    assert recuperar("de qué trata este curso") == []
