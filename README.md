@@ -79,9 +79,11 @@ Por omisión Lucerna usa un modelo simulado y no necesita clave. Para activar el
 
 ## Cómo comprobar que funciona
 
+Hay dos formas de probar el mismo servicio. La **interfaz web** (puerto 8080) es la que usa una persona, en el navegador; cada pregunta que escribes allí llega a la API como una consulta. La **API** (puerto 8000) se prueba directamente desde la terminal con `curl` o en http://127.0.0.1:8000/docs, y devuelve JSON. El paso 1 mira los contenedores, el 2 usa la interfaz, y los pasos 3 y 4 usan la API.
+
 1. `docker compose ps` debe mostrar `api` e `interfaz` en `healthy`. Justo después de arrancar, la interfaz puede tardar unos segundos en pasar de `starting` a `healthy`: si aún no lo está, repite el comando.
 2. Abre http://127.0.0.1:8080/?leccion=chunking para ver la lección chunking. Si trabajas en un entorno remoto, como GitHub Codespaces, esa dirección solo existe dentro de esa máquina: desde su terminal funciona `curl`, y para el navegador usa la dirección que el entorno asigna al puerto 8080 (en Codespaces, la pestaña «Puertos»). En el chat, pregunta qué tamaño de chunk usar: la respuesta cita la lección de chunking (fuente chunking.md).
-3. Desde la terminal, `curl http://127.0.0.1:8000/salud` debe devolver `"estado":"ok"`. Sin `.env`, el modelo es el simulado (`MODELO=simulado` es el valor por omisión: no tienes que fijarlo), y `"modelo":"sin clave"` es el valor esperado: indica que no hay clave, no un error.
+3. Desde la terminal, `curl http://127.0.0.1:8000/salud` debe devolver `"estado":"ok"`. Sin `.env`, el modelo es el simulado (`MODELO=simulado` es el valor por omisión: no tienes que fijarlo), y `"modelo":"sin clave"` es el valor esperado: indica que no hay clave, no un error. Ver `ok` confirma que el servicio está listo, pero la comprobación no termina ahí: siguen los pasos 4 a 6.
 4. Una consulta directa a la API, con la cabecera `Content-Type`, devuelve la respuesta con su fuente:
 
 ```bash
@@ -179,7 +181,7 @@ Las pruebas del modelo real y las del Gate 2 (ver [Historial y evidencias](#hist
 - `python verificar_riesgos.py`: la matriz de riesgos (`riesgos.py`): ejecuta la evidencia de cada mitigación. Si cambias un riesgo, regenera el registro con `python riesgos.py --escribir`. Es distinta de `src/matriz_riesgos.py`, la matriz de riesgos del Módulo 2.
 - `python registrar_alucinaciones.py`: pasa las sondas de `alucinaciones.py` por el detector; con `--escribir` deja docs/registro_alucinaciones.md.
 - `python generar_api_md.py --comprobar`: comprueba que docs/api.md coincide con lo que el servicio devuelve; sin `--comprobar`, lo regenera. Los ejemplos que ejecuta están en `ejemplos_api.py`.
-- `python verificar_transferencia.py`: comprueba el registro de la prueba de transferencia, en la que lectores que solo tenían el README y docs/api.md pusieron el servicio en marcha (resultado en [docs/prueba_transferencia.md](docs/prueba_transferencia.md)). Hoy termina con 5 de 6 comprobaciones: la meta de cero preguntas al autor no se cumplió en ninguna de las cinco pasadas, y el verificador lo dice.
+- `python verificar_transferencia.py`: comprueba el registro de la prueba de transferencia, en la que una persona que solo tenía el README y docs/api.md puso el servicio en marcha (resultado en [docs/prueba_transferencia.md](docs/prueba_transferencia.md)). Hoy termina con 6 de 6 comprobaciones: la persona llegó a la primera respuesta en 20 minutos y sin preguntar nada al autor.
 - `python verificar_readme.py`: cruza este README con el proyecto. `python probar_en_frio.py` clona el repositorio y sigue los comandos de este README; solo ve lo que está en un commit.
 - `python contar_friccion.py --readme README.md`: cuenta las fricciones del diario de docs/diario_de_friccion.md y comprueba que este README tenga una sección para cada una.
 
