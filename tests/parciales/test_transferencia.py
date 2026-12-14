@@ -31,7 +31,7 @@ def test_los_datos_reales_cumplen_todo():
 
 def test_la_meta_falla_si_la_pasada_hizo_preguntas(datos):
     _, pas = datos
-    pas[0]["preguntas_al_autor"] = 1
+    pas[-1]["preguntas_al_autor"] = 1
     ok, evidencia = ver.meta_cumplida()
     assert not ok and "1" in evidencia
 

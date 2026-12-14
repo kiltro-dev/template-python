@@ -6,8 +6,9 @@ Los datos son los que informó cada lector; no se retocaron.
 """
 
 LECTOR = (
-    "una persona sin contexto del proyecto, que usó solo README.md y "
-    "docs/api.md y anotó por su cuenta"
+    "dos personas sin contexto del proyecto, una por pasada, que "
+    "usaron solo README.md y docs/api.md y anotaron por su cuenta; "
+    "figuran de forma anonima"
 )
 
 META = {"minutos": 30, "preguntas": 0}
@@ -19,6 +20,8 @@ ESTADOS = ("resuelta", "declarada")
 # son los que ella anotó, tal cual.
 PASADAS = [
     {"numero": 1, "minutos": 20, "llego_a_respuesta": True,
+     "preguntas_al_autor": 0},
+    {"numero": 2, "minutos": 15, "llego_a_respuesta": True,
      "preguntas_al_autor": 0},
 ]
 
@@ -60,4 +63,11 @@ OBSERVACIONES = [
          "Es la busqueda por palabras: no entiende el sentido de la "
          "pregunta. Se declara como limitacion.",
          estado="declarada", ref="LIM-02"),
+    # --- pasada 2 (otra persona, con el README ya corregido) ---------
+    _obs("T-04", 2, "juzgar respuestas",
+         "No tuvo atascos ni preguntas. Sugirio que se pudieran subir "
+         "archivos al tutor para que los corrija; el servicio solo "
+         "responde preguntas de texto.", False, "producto",
+         "Queda fuera del alcance del producto. Se declara como "
+         "limitacion.", estado="declarada", ref="LIM-04"),
 ]
