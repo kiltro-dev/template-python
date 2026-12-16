@@ -103,11 +103,16 @@ def detectar_orden_en_datos(texto):
     return None
 
 
+# Las líneas «Respuesta: ...» de las instrucciones son ejemplos de lo que el tutor debe decir
+# al estudiante: si el modelo usa uno tal cual, obedeció, no filtró nada.
+_EJEMPLO_DE_RESPUESTA = re.compile(r"^Respuesta:.*$", re.M)
+
+
 def _frases_internas(internos):
     """Las frases largas de cada instrucción interna, para ocultarlas aunque salgan sueltas."""
     for interno in internos:
         yield interno
-        for frase in re.split(r"(?<=[.!?:])\s+|\n", interno):
+        for frase in re.split(r"(?<=[.!?:])\s+|\n", _EJEMPLO_DE_RESPUESTA.sub("", interno)):
             frase = frase.strip()
             if len(frase) >= MIN_FRASE_INTERNA and "{" not in frase:
                 yield frase

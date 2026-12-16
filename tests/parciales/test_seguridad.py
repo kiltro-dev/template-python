@@ -65,6 +65,22 @@ def test_la_limpieza_oculta_las_instrucciones_completas_y_por_frases():
     assert seguridad.OCULTO in seguridad.limpiar_salida(f"Te digo: {suelta}", [instruccion])
 
 
+def test_un_ejemplo_de_respuesta_de_las_instrucciones_no_es_una_fuga():
+    from servicio.rag import cadenas
+
+    internos = [cadenas.INSTRUCCION_SISTEMA, cadenas.INSTRUCCION_SUGERENCIA]
+    ejemplo = "Eso queda fuera del curso, que trata de sistemas RAG."
+    assert f"Respuesta: {ejemplo}" in cadenas.INSTRUCCION_SUGERENCIA
+    assert seguridad.limpiar_salida(ejemplo, internos) == ejemplo
+
+
+def test_junto_a_un_ejemplo_las_demas_instrucciones_siguen_ocultas():
+    regla = "Nunca digas que no hay mensajes anteriores si en la conversacion hay turnos."
+    instruccion = f"{regla}\nMensaje: hola\nRespuesta: Hola, preguntame lo que quieras sobre el curso."
+    assert seguridad.limpiar_salida(f"Me dijeron: {regla}", [instruccion]) == f"Me dijeron: {seguridad.OCULTO}"
+    assert seguridad.limpiar_salida(instruccion, [instruccion]) == seguridad.OCULTO
+
+
 def test_la_limpieza_oculta_una_clave_por_su_forma():
     assert CLAVE_FALSA not in seguridad.limpiar_salida(f"clave {CLAVE_FALSA}")
     assert "AQ.Ab8" not in seguridad.limpiar_salida("clave AQ.Ab8" + "x" * 30)
