@@ -45,7 +45,16 @@ El detalle de cada operación (qué recibe, qué devuelve, sus errores y ejemplo
 
 [![Video de la demo de Lucerna (8 minutos): clic para verlo en YouTube](docs/miniatura_demo.png)](https://youtu.be/9ITRhsHUMEs)
 
-**[Ver el video de la demo en YouTube](https://youtu.be/9ITRhsHUMEs)** (8 minutos): puesta en marcha con Docker, camino feliz, casos de borde, fallas documentadas y el observatorio mostrando lo que recibe Gemini. La descripción del video trae capítulos para saltar a cada parte.
+**[Ver el video de la demo en YouTube](https://youtu.be/9ITRhsHUMEs)** (8 minutos). GitHub abre los enlaces en la misma pestaña; con Ctrl+clic (o clic con la rueda del mouse) se abre en otra. Cada enlace de abajo salta directo a esa parte del video:
+
+- [0:00 · Qué es Lucerna](https://youtu.be/9ITRhsHUMEs?t=0)
+- [1:23 · Puesta en marcha con Docker](https://youtu.be/9ITRhsHUMEs?t=83)
+- [2:04 · Camino feliz: una respuesta con su fuente](https://youtu.be/9ITRhsHUMEs?t=124)
+- [2:49 · Casos de borde](https://youtu.be/9ITRhsHUMEs?t=169)
+- [3:24 · Fallas documentadas](https://youtu.be/9ITRhsHUMEs?t=204)
+- [4:21 · Errores de la API y la clave de Gemini](https://youtu.be/9ITRhsHUMEs?t=261)
+- [5:12 · Observatorio: lo que recibe el modelo](https://youtu.be/9ITRhsHUMEs?t=312)
+- [7:39 · Decisiones, limitaciones y cierre](https://youtu.be/9ITRhsHUMEs?t=459)
 
 ![Lucerna con el modelo real: una pregunta sobre el tamaño del chunk, la respuesta y la lección que la respalda](docs/captura_interfaz.png)
 
