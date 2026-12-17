@@ -43,13 +43,13 @@ El detalle de cada operación (qué recibe, qué devuelve, sus errores y ejemplo
 
 ## Demo
 
+[![Video de la demo de Lucerna (8 minutos): clic para verlo en YouTube](docs/miniatura_demo.png)](https://youtu.be/9ITRhsHUMEs)
+
+**[Ver el video de la demo en YouTube](https://youtu.be/9ITRhsHUMEs)** (8 minutos): puesta en marcha con Docker, camino feliz, casos de borde, fallas documentadas y el observatorio mostrando lo que recibe Gemini. La descripción del video trae capítulos para saltar a cada parte.
+
 ![Lucerna con el modelo real: una pregunta sobre el tamaño del chunk, la respuesta y la lección que la respalda](docs/captura_interfaz.png)
 
 La interfaz muestra la lección y, a su lado, el chat con el tutor: cada respuesta cita la lección de la que sale.
-
-<!-- Video de la demo: cuando esté publicado, reemplaza este comentario por
-[![Demo en video](docs/miniatura_demo.png)](https://youtu.be/ID_DEL_VIDEO)
--->
 
 ## Requisitos
 
