@@ -49,7 +49,7 @@ def proveedor(monkeypatch, fallos, texto="Usa trozos medianos."):
     """Gemini de mentira: `fallos` dice con qué mensaje falla cada clave."""
     llamadas = []
 
-    def modelo(clave):
+    def modelo(clave, nombre=None):
         def invocar(_):
             llamadas.append(clave)
             if clave in fallos:
@@ -109,11 +109,79 @@ def test_la_clave_enfriada_no_se_golpea_y_vuelve_al_pasar_el_plazo(dos_claves, m
     assert llamadas[-2:] == [UNA, DOS]
 
 
-def test_un_error_que_no_es_de_la_clave_no_rota(dos_claves, monkeypatch):
+def test_un_fallo_del_proveedor_tambien_rota_pero_no_enfria(dos_claves, monkeypatch):
     llamadas = proveedor(monkeypatch, {UNA: "503 UNAVAILABLE"})
-    assert preguntar().status_code == 503
-    assert llamadas == [UNA]
+    r = preguntar()
+    assert r.status_code == 200 and r.json()["respuesta"] == "Usa trozos medianos."
+    assert llamadas == [UNA, DOS]
     assert claves.en_enfriamiento() == 0
+    preguntar()
+    assert llamadas[-2:] == [UNA, DOS]  # la próxima consulta la vuelve a probar
+
+
+def modelos_falsos(monkeypatch, falla):
+    """Gemini de mentira por modelo: `falla(clave, nombre)` da el mensaje de error o None."""
+    llamadas = []
+
+    def modelo(clave, nombre=None):
+        def invocar(_):
+            llamadas.append((clave, nombre))
+            mensaje = falla(clave, nombre)
+            if mensaje:
+                raise RuntimeError(mensaje)
+            return AIMessage(content=f"Responde {nombre}.")
+
+        return RunnableLambda(invocar)
+
+    monkeypatch.setattr(cadenas, "modelo_chat", modelo)
+    return llamadas
+
+
+def test_si_el_proveedor_falla_con_todas_las_claves_pasa_al_modelo_de_respaldo(dos_claves, monkeypatch):
+    monkeypatch.setenv("MODELOS_RESPALDO", "respaldo-a,respaldo-b")
+    llamadas = modelos_falsos(
+        monkeypatch, lambda clave, nombre: "503 UNAVAILABLE" if nombre == config.modelo_generacion() else None
+    )
+    r = preguntar().json()
+    assert r["respuesta"] == "Responde respaldo-a." and "aviso" not in r
+    principal = config.modelo_generacion()
+    assert llamadas == [(UNA, principal), (DOS, principal), (UNA, "respaldo-a")]
+
+
+def test_si_todo_falla_por_el_proveedor_entra_el_respaldo_con_su_aviso(dos_claves, monkeypatch):
+    monkeypatch.setenv("PERMITIR_RESPALDO", "1")
+    monkeypatch.setenv("MODELOS_RESPALDO", "respaldo-a")
+    llamadas = modelos_falsos(monkeypatch, lambda clave, nombre: "503 UNAVAILABLE")
+    r = preguntar().json()
+    assert r["modelo"] == "respaldo" and "no está disponible" in r["aviso"]
+    assert len(llamadas) == 4  # 2 claves x 2 modelos
+    assert claves.en_enfriamiento() == 0
+
+
+def test_si_todo_falla_por_el_proveedor_sin_respaldo_es_503(dos_claves, monkeypatch):
+    modelos_falsos(monkeypatch, lambda clave, nombre: "503 UNAVAILABLE")
+    r = preguntar()
+    assert r.status_code == 503 and r.json()["codigo"] == "modelo_no_disponible"
+
+
+def test_la_cuota_agotada_no_pasa_a_los_modelos_de_respaldo(dos_claves, monkeypatch):
+    monkeypatch.setenv("PERMITIR_RESPALDO", "1")
+    llamadas = modelos_falsos(monkeypatch, lambda clave, nombre: DIARIA)
+    r = preguntar().json()
+    assert r["modelo"] == "respaldo" and "por hoy" in r["aviso"]
+    assert len(llamadas) == 2  # la cuota ya está dicha: no se gastan intentos en otros modelos
+
+
+def test_no_se_empieza_otro_intento_pasado_el_plazo(dos_claves, monkeypatch, reloj):
+    monkeypatch.setenv("PERMITIR_RESPALDO", "1")
+
+    def lento(clave, nombre):
+        reloj.ahora += cadenas.TIMEOUT_S  # cada intento se demora el máximo
+        return "504 DEADLINE_EXCEEDED"
+
+    llamadas = modelos_falsos(monkeypatch, lento)
+    assert preguntar().json()["modelo"] == "respaldo"
+    assert len(llamadas) == 2  # 0 s y 10 s; a los 20 s ya no cabe otro antes del corte
 
 
 def test_la_cuota_de_chat_no_enfria_los_embeddings(dos_claves, monkeypatch):

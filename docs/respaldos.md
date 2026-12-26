@@ -25,5 +25,12 @@ Con `PERMITIR_RESPALDO=1`, si todas las claves (`GEMINI_API_KEY` y `GEMINI_API_K
 cuota o dejan de ser válidas, la consulta no termina en 503: se responde copiando el pasaje
 recuperado, con `modelo: "respaldo"` y un `aviso` que la página muestra. La traza anota
 `motivo_respaldo` y la posición de cada clave que entra en enfriamiento, nunca su valor. Los
-plazos de enfriamiento y su motivo están en `servicio/claves.py`. Una falla que no sea de la
-clave (red, 503 del proveedor) al redactar sigue dando 503.
+plazos de enfriamiento y su motivo están en `servicio/claves.py`.
+
+Cualquier falla pasa a la siguiente clave, no solo las de cuota o de clave. Si el proveedor falla
+(sobrecarga 5xx, red, tiempo agotado) con todas las claves, se repite con cada modelo de
+`MODELOS_RESPALDO`. No se empieza otro intento pasados 11 s, para contestar antes de que la página
+corte. Si aun así nadie responde, entra el mismo respaldo, con un aviso propio. Sin
+`PERMITIR_RESPALDO`, eso termina en 503. Las fallas del proveedor no enfrían la clave. La traza
+anota la posición de cada clave que falló y el tipo de error, y `modelo_respaldo` si contestó un
+modelo de respaldo.

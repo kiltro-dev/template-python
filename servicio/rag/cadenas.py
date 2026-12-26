@@ -9,6 +9,10 @@ importa LangChain ni necesita la clave) y entra por parámetro en las pruebas,
 como en src/enrutamiento.py. Los reintentos y el timeout los aplica
 ChatGoogleGenerativeAI; un fallo del proveedor sale como ErrorProveedor, sin
 datos del usuario en el mensaje.
+
+Cadena de respaldo del chat: todas las claves con MODELO_GENERACION; si fallan
+por el proveedor (no por cuota), lo mismo con cada modelo de MODELOS_RESPALDO,
+mientras quede plazo para contestar antes de que la página corte.
 """
 
 import functools
@@ -20,8 +24,9 @@ from langchain_core.runnables.history import RunnableWithMessageHistory
 
 from servicio import claves, config, conversacion, observabilidad
 
-TIMEOUT_S = 20
+TIMEOUT_S = 10  # por intento; Gemini no acepta menos de 10 s
 REINTENTOS = 3
+PLAZO_CHAT_S = 11  # pasado esto no se empieza otro intento: la página corta a los 25 s
 
 INSTRUCCION_SISTEMA = """Eres el tutor del curso «{curso}». {descripcion}
 Hablas en español, en texto plano sin Markdown (la pantalla no lo interpreta; el código va tal cual, en líneas aparte), como un buen profesor: claro, cálido y directo. Escribe las cifras con dígitos. No saludes de nuevo a mitad de la conversación ni halagues («¡buena pregunta!») ni des la razón por cortesía.
@@ -79,17 +84,20 @@ Lecciones: {temas}"""
 class ErrorProveedor(Exception):
     """El proveedor falló tras los reintentos; el mensaje no lleva datos."""
 
+    motivo = "proveedor"
+
 
 @functools.cache
-def modelo_chat(clave=None):
+def modelo_chat(clave=None, nombre=None):
     from langchain_google_genai import ChatGoogleGenerativeAI
 
     return ChatGoogleGenerativeAI(
-        model=config.modelo_generacion(),
+        model=nombre or config.modelo_generacion(),
         api_key=clave or config.clave_modelo(),
         max_tokens=800,
-        # Con varias claves, insistir sobre una agotada solo retrasa el cambio.
-        retries=2 if len(config.claves_modelo()) > 1 else REINTENTOS,
+        # Con varias claves no se insiste: la siguiente clave es el reintento
+        # (1 es un solo intento; 0 dejaría los 5 reintentos del SDK de Google).
+        retries=1 if len(config.claves_modelo()) > 1 else REINTENTOS,
         request_timeout=TIMEOUT_S,
     )
 
@@ -144,7 +152,29 @@ def _con_modelo(operacion, modelo, funcion):
     """funcion(modelo) con el modelo dado o rotando las claves configuradas."""
     if modelo is not None:
         return _llamar(operacion, lambda: funcion(modelo))
-    return _llamar(operacion, lambda: claves.rotar("chat", lambda clave: funcion(modelo_chat(clave))))
+    return _llamar(operacion, lambda: _cadena_de_respaldo(funcion))
+
+
+def _cadena_de_respaldo(funcion):
+    """Todas las claves con el modelo principal y, si el proveedor falla, con cada respaldo."""
+    ultimo_inicio = claves.reloj() + PLAZO_CHAT_S
+    ultimo = None
+    for nombre in dict.fromkeys([config.modelo_generacion(), *config.modelos_respaldo()]):
+        if ultimo is not None and claves.reloj() > ultimo_inicio:
+            break
+        try:
+            resultado = claves.rotar(
+                "chat", lambda clave: funcion(modelo_chat(clave, nombre)), ultimo_inicio
+            )
+        except claves.ClavesAgotadas:
+            raise  # sin cuota: lo atiende el respaldo con su aviso
+        except Exception as error:
+            ultimo = error
+            continue
+        if nombre != config.modelo_generacion():
+            observabilidad.anotar(modelo_respaldo=nombre)
+        return resultado
+    raise ultimo
 
 
 def _llamar(operacion, funcion):
