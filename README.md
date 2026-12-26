@@ -123,10 +123,11 @@ Para probar Lucerna no hace falta configurar nada: todas las variables tienen va
 Las variables disponibles son estas:
 
 - `GEMINI_API_KEY` (secreto): clave de la API de Gemini. Puede quedar vacía: el servicio arranca y `/salud` dice «sin clave».
+- `GEMINI_API_KEYS` (secreto): varias claves separadas por coma, que se suman a `GEMINI_API_KEY`. Si una agota su cuota o no es válida, la consulta se repite con la siguiente y la que falló descansa un rato; `/salud` dice cuántas hay y cuántas descansan. La cuota de Gemini es por proyecto de Google, no por clave: dos claves del mismo proyecto comparten el límite.
 - `ENTORNO` (configuración): `desarrollo` o `produccion`. Por omisión, `desarrollo`.
 - `MODELO` (configuración): `simulado` o `real`. Por omisión, `simulado`. Con `real` responde Gemini; sin clave, la API responde 503.
 - `RECUPERACION` (configuración): `palabras` o `vectorial`. Por omisión, `palabras` (sin red). `vectorial` busca en el índice de embeddings; antes hay que ejecutar `python -m servicio.rag.indice` con la clave definida. Ver docs/corpus.md.
-- `PERMITIR_RESPALDO` (configuración): `1` deja que el respaldo atienda cuando el modelo real no está disponible. Por omisión, `0`: el servicio falla a la vista (503). Ver docs/respaldos.md.
+- `PERMITIR_RESPALDO` (configuración): `1` deja que el respaldo atienda cuando el modelo real no está disponible. Por omisión, `0`: el servicio falla a la vista (503). Con `1`, también entra si todas las claves se agotan mientras corre: la respuesta copia un pasaje del curso, trae los campos `modelo` y `aviso`, y la página muestra ese aviso. Ver docs/respaldos.md.
 - `MODELO_GENERACION` (configuración): modelo de Gemini que genera las respuestas. Por omisión, `gemini-3.5-flash-lite`.
 - `MODELO_EMBEDDING` (configuración): modelo de embeddings. Por omisión, models/gemini-embedding-001. Solo cuenta con `RECUPERACION=vectorial`. Las lecciones del corpus explican gemini-embedding-2: es el modelo que enseña el material, no el que Lucerna usa por omisión.
 - `TOP_K` (configuración): cuántos fragmentos se recuperan. Por omisión, 4. Solo con `RECUPERACION=vectorial`.
@@ -261,7 +262,7 @@ Cada una está en [docs/limitaciones.md](docs/limitaciones.md), con su origen, s
 
 Las defensas están declaradas, con su evidencia, en `docs/matriz_riesgos.md`, y lo que depende de una persona (LIM-07 a LIM-09) se revisa a mano; ver `docs/registro_alucinaciones.md`. Otras dos salvedades no tienen identificador porque no salen de una prueba:
 
-- **Sin cuota, el error es técnico.** Si el proveedor no responde (cuota agotada, red), la búsqueda vectorial responde 503 con el nombre del error del proveedor y todavía no hay un mensaje propio para el estudiante.
+- **Sin respaldo, el error es técnico.** Sin `PERMITIR_RESPALDO=1`, una cuota agotada responde 503 con un mensaje técnico. Una falla de red responde 503 aun con el respaldo permitido si ocurre al redactar; la búsqueda vectorial, en cambio, pasa a buscar por palabras.
 - **No se prueba el modelo real en memoria.** Los verificadores usan modelos de mentira; lo que solo el modelo real muestra se prueba a mano.
 
 ## Observatorio (herramienta aparte)

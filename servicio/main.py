@@ -7,7 +7,7 @@ from typing import Annotated
 from fastapi import FastAPI, HTTPException, Path, Request
 from fastapi.responses import JSONResponse
 
-from servicio import config, errores, logica, observabilidad, respaldo
+from servicio import claves, config, errores, logica, observabilidad, respaldo
 from servicio.conversacion import FORMATO_SESION
 from servicio.errores import registrar
 from servicio.esquemas import (
@@ -83,6 +83,11 @@ def salud():
     modelo = "configurado" if config.modelo_configurado() else "sin clave"
     modo = config.recuperacion()
     datos = {"entorno": config.entorno(), "modelo": modelo, "recuperacion": modo}
+    if config.claves_modelo():  # solo cuántas, nunca sus valores
+        datos["claves"] = {
+            "configuradas": len(config.claves_modelo()),
+            "en_enfriamiento": claves.en_enfriamiento(),
+        }
     try:
         activo = respaldo.elegir_modelo().nombre
     except respaldo.ModeloNoDisponible as error:
@@ -113,12 +118,7 @@ def salud():
 )
 def consultar(consulta: Consulta):
     """Devuelve la respuesta y los documentos que la respaldan."""
-    texto, fuentes = logica.responder(consulta.pregunta, consulta.sesion)
-    return Respuesta(
-        respuesta=texto,
-        fuentes=fuentes,
-        sugerencia=logica.sugerir(consulta.pregunta, texto, consulta.sesion),
-    )
+    return Respuesta(**logica.consultar(consulta.pregunta, consulta.sesion))
 
 
 @app.delete(

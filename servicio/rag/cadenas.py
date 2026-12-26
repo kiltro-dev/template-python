@@ -18,7 +18,7 @@ from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_core.runnables.history import RunnableWithMessageHistory
 
-from servicio import config, conversacion, observabilidad
+from servicio import claves, config, conversacion, observabilidad
 
 TIMEOUT_S = 20
 REINTENTOS = 3
@@ -81,14 +81,15 @@ class ErrorProveedor(Exception):
 
 
 @functools.cache
-def modelo_chat():
+def modelo_chat(clave=None):
     from langchain_google_genai import ChatGoogleGenerativeAI
 
     return ChatGoogleGenerativeAI(
         model=config.modelo_generacion(),
-        api_key=config.clave_modelo(),
+        api_key=clave or config.clave_modelo(),
         max_tokens=800,
-        retries=REINTENTOS,
+        # Con varias claves, insistir sobre una agotada solo retrasa el cambio.
+        retries=2 if len(config.claves_modelo()) > 1 else REINTENTOS,
         request_timeout=TIMEOUT_S,
     )
 
@@ -139,9 +140,18 @@ def _anotar_uso(operacion, mensaje):
     )
 
 
+def _con_modelo(operacion, modelo, funcion):
+    """funcion(modelo) con el modelo dado o rotando las claves configuradas."""
+    if modelo is not None:
+        return _llamar(operacion, lambda: funcion(modelo))
+    return _llamar(operacion, lambda: claves.rotar("chat", lambda clave: funcion(modelo_chat(clave))))
+
+
 def _llamar(operacion, funcion):
     try:
         return funcion()
+    except claves.ClavesAgotadas:
+        raise
     except Exception as error:  # el proveedor puede fallar de muchas formas
         raise ErrorProveedor(f"{operacion}: {type(error).__name__}") from None
 
@@ -149,8 +159,7 @@ def _llamar(operacion, funcion):
 def generar(pregunta, contexto, sesion, sin_informacion, modelo=None):
     """Responde con el contexto y la memoria de la sesión; devuelve texto."""
     curso = _curso()
-    cadena = cadena_con_memoria(modelo)
-    mensaje = _llamar("chat", lambda: cadena.invoke(
+    mensaje = _con_modelo("chat", modelo, lambda m: cadena_con_memoria(m).invoke(
         {
             "pregunta": pregunta,
             "contexto": contexto,
@@ -182,8 +191,7 @@ def sugerir(mensaje, curso, titulos, sesion, modelo=None):
     )
     if registrado:
         previos = previos[:-2]
-    cadena = plantilla_sugerencia() | (modelo or modelo_chat())
-    respuesta = _llamar("sugerir", lambda: cadena.invoke({
+    respuesta = _con_modelo("sugerir", modelo, lambda m: (plantilla_sugerencia() | m).invoke({
         "historial": previos,
         "mensaje": mensaje,
         "curso": curso.titulo,

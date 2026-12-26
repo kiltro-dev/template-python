@@ -163,6 +163,8 @@ def ejecutar(pregunta, modelo=None, sesion=None):
     if hasattr(modelo, "responder"):
         # El modelo real arma su propio prompt de LangChain y usa la memoria.
         texto = modelo.responder(pregunta, fragmentos, sesion)
+        usados = getattr(modelo, "fragmentos_usados", None)  # el respaldo copia solo uno
+        fragmentos = fragmentos if usados is None else usados
     else:
         texto = modelo.generar(construir_prompt(pregunta, fragmentos))
     exigir(str, texto, "generar")

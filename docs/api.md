@@ -99,6 +99,8 @@ Devuelve la respuesta y los documentos que la respaldan.
 | `respuesta` | texto | Texto de la respuesta. |
 | `fuentes` | lista de texto | Documentos que la respaldan; vacía si no hay. |
 | `sugerencia` | texto (opcional) | Solo si no hay respuesta y atiende el modelo real: cómo seguir. |
+| `modelo` | texto (opcional) | Solo si contestó el respaldo: "respaldo". |
+| `aviso` | texto (opcional) | Solo si contestó el respaldo: qué decirle a quien pregunta. |
 
 **Respuestas**
 

@@ -15,6 +15,8 @@ import os
 import re
 import unicodedata
 
+from servicio import config
+
 RECHAZO = "No puedo atender esa solicitud."
 OCULTO = "[contenido interno omitido]"
 DATO_OCULTO = "[dato sensible omitido]"
@@ -122,14 +124,14 @@ def limpiar_salida(texto, internos=()):
     """Quita de la respuesta lo que nunca debe salir.
 
     Instrucciones internas (completas o por frases), cualquier cosa con forma
-    de clave y el valor exacto de la clave del entorno, tenga la forma que
+    de clave y el valor exacto de cada clave del entorno, tenga la forma que
     tenga.
     """
     for frase in sorted(set(_frases_internas(internos)), key=len, reverse=True):
         texto = texto.replace(frase, OCULTO)
     for regla in SECRETOS:
         texto = regla.sub(DATO_OCULTO, texto)
-    clave = os.environ.get("GEMINI_API_KEY", "")
-    if len(clave) >= 8:
-        texto = texto.replace(clave, DATO_OCULTO)
+    for clave in config.claves_modelo():
+        if len(clave) >= 8:
+            texto = texto.replace(clave, DATO_OCULTO)
     return texto

@@ -21,6 +21,10 @@
 .mensaje.usuario { align-self: flex-end; background: var(--agua); color: var(--papel); border-bottom-right-radius: 5px; }
 .mensaje.tutor { align-self: flex-start; background: var(--superficie-2); border-bottom-left-radius: 5px; }
 .mensaje.error { border: 1px solid var(--cita); background: var(--cita-fondo); }
+.aviso-respaldo {
+  display: block; margin-bottom: 8px; padding: 6px 10px; border: 1px solid color-mix(in srgb, var(--cita) 35%, transparent);
+  border-radius: 8px; background: var(--cita-fondo); font-size: 12.5px; line-height: 1.45; white-space: normal;
+}
 .mensaje.pensando { color: var(--tinta-suave); font-style: italic; }
 .fuentes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; white-space: normal; }
 .fuentes-titulo { width: 100%; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--tinta-suave); }

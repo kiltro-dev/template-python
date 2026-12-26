@@ -60,6 +60,7 @@ function pintarFuentes(li, fuentes) {
 }
 function pintar(m) {
   var li = crear("li", "mensaje " + m.clase, m.texto);
+  if (m.aviso) li.insertBefore(crear("span", "aviso-respaldo", m.aviso), li.firstChild);
   if (m.fuentes) pintarFuentes(li, m.fuentes);
   if (m.traza) li.appendChild(crear("span", "traza", m.traza));
   mensajes.appendChild(li);
@@ -116,6 +117,7 @@ export function enviarPregunta(texto) {
           // Con sugerencia se muestra ella; la abstención sigue en el JSON.
           texto: res.datos.sugerencia || res.datos.respuesta,
           fuentes: res.datos.sugerencia ? null : res.datos.fuentes || [],
+          aviso: res.datos.aviso || "",
           traza: res.traza ? "traza " + res.traza.slice(0, 8) + " · " + ms + " ms" : ""
         });
       } else {

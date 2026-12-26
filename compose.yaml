@@ -5,6 +5,7 @@ services:
     image: lucerna/api:0.3
     environment:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_API_KEYS: ${GEMINI_API_KEYS:-}
       ENTORNO: ${ENTORNO:-desarrollo}
       MODELO: ${MODELO:-simulado}
       PERMITIR_RESPALDO: ${PERMITIR_RESPALDO:-0}

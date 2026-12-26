@@ -16,6 +16,7 @@ ENTORNO_BASE = {
     "MODELO": "simulado",
     "RECUPERACION": "palabras",
     "GEMINI_API_KEY": None,
+    "GEMINI_API_KEYS": None,
     "PERMITIR_RESPALDO": "0",
     "ENTORNO": "desarrollo",
     "CORPUS_DIR": None,

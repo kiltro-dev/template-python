@@ -34,6 +34,12 @@ class Respuesta(BaseModel):
         default=None,
         description="Solo si no hay respuesta y atiende el modelo real: cómo seguir.",
     )
+    modelo: str | None = Field(
+        default=None, description="Solo si contestó el respaldo: \"respaldo\"."
+    )
+    aviso: str | None = Field(
+        default=None, description="Solo si contestó el respaldo: qué decirle a quien pregunta."
+    )
 
 
 class Leccion(BaseModel):

@@ -13,8 +13,16 @@ def entorno():
     return os.environ.get("ENTORNO", "desarrollo")
 
 
+def claves_modelo():
+    """Las claves de Gemini, sin repetir: primero GEMINI_API_KEYS (separadas
+    por coma) y después GEMINI_API_KEY."""
+    varias = os.environ.get("GEMINI_API_KEYS", "").split(",")
+    todas = (clave.strip() for clave in [*varias, os.environ.get("GEMINI_API_KEY", "")])
+    return tuple(dict.fromkeys(clave for clave in todas if clave))
+
+
 def modelo_configurado():
-    return bool(os.environ.get("GEMINI_API_KEY"))
+    return bool(claves_modelo())
 
 
 def modelo_pedido():
@@ -34,13 +42,13 @@ def respaldo_permitido():
 
 
 def clave_modelo():
-    """Devuelve la clave solo cuando se necesita, nunca al importar."""
-    clave = os.environ.get("GEMINI_API_KEY")
-    if not clave:
+    """Devuelve la primera clave solo cuando se necesita, nunca al importar."""
+    claves = claves_modelo()
+    if not claves:
         raise ConfiguracionIncompleta(
             "Falta la variable de entorno GEMINI_API_KEY."
         )
-    return clave
+    return claves[0]
 
 
 # --- Corpus y RAG (fuente única de verdad, ver docs/corpus.md) ---

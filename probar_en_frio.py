@@ -30,7 +30,7 @@ WINDOWS = os.name == "nt"
 PUERTO = 8000
 PREGUNTA = "¿Qué tamaño de chunk usar?"
 FUENTE = "chunking.md"
-VARIABLES_PROPIAS = ("GEMINI_API_KEY", "MODELO", "RECUPERACION", "PERMITIR_RESPALDO", "API_URL")
+VARIABLES_PROPIAS = ("GEMINI_API_KEY", "GEMINI_API_KEYS", "MODELO", "RECUPERACION", "PERMITIR_RESPALDO", "API_URL")
 
 
 def lineas_de_codigo(texto, clave, contiene=None):

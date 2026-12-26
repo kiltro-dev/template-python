@@ -14,7 +14,7 @@ import time
 
 from langchain_core.embeddings import Embeddings
 
-from servicio import config, observabilidad
+from servicio import claves, config, observabilidad
 
 LOTE = 40
 POR_MINUTO = 90
@@ -23,19 +23,26 @@ INTENTOS_429 = 6          # al indexar, hay tiempo de esperar
 INTENTOS_CONSULTA = 1     # una consulta no espera: con un solo worker bloquearía el servicio
 
 
+@functools.cache
+def cliente_gemini(clave):
+    from langchain_google_genai import GoogleGenerativeAIEmbeddings
+
+    return GoogleGenerativeAIEmbeddings(model=config.modelo_embedding(), api_key=clave)
+
+
 class EmbeddingsGemini(Embeddings):
     def __init__(self, base=None):
-        self._base = base
+        self._base = base  # las pruebas entran aquí; el servicio rota las claves
 
-    @property
-    def base(self):
-        if self._base is None:
-            from langchain_google_genai import GoogleGenerativeAIEmbeddings
+    def _consulta(self, texto):
+        if self._base is not None:
+            return self._base.embed_query(texto)
+        return claves.rotar("embeddings", lambda clave: cliente_gemini(clave).embed_query(texto))
 
-            self._base = GoogleGenerativeAIEmbeddings(
-                model=config.modelo_embedding(), api_key=config.clave_modelo()
-            )
-        return self._base
+    def _tanda(self, textos):
+        if self._base is not None:
+            return self._base.embed_documents(textos)
+        return claves.rotar_sin_enfriar(lambda clave: cliente_gemini(clave).embed_documents(textos))
 
     def _con_espera(self, funcion, argumento, intentos=INTENTOS_429):
         for intento in range(intentos):
@@ -58,7 +65,7 @@ class EmbeddingsGemini(Embeddings):
 
     def embed_query(self, text):
         with observabilidad.medir("embed_consulta"):
-            vector = self._con_espera(self.base.embed_query, text, INTENTOS_CONSULTA)
+            vector = self._con_espera(self._consulta, text, INTENTOS_CONSULTA)
         self._anotar("embeddings", [text])
         return vector
 
@@ -67,7 +74,7 @@ class EmbeddingsGemini(Embeddings):
         for i in range(0, len(texts), LOTE):
             if i:
                 time.sleep(60 * LOTE / POR_MINUTO)
-            vectores.extend(self._con_espera(self.base.embed_documents, texts[i:i + LOTE]))
+            vectores.extend(self._con_espera(self._tanda, texts[i:i + LOTE]))
         self._anotar("embeddings", texts)
         return vectores
 

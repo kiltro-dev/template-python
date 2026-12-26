@@ -5,7 +5,16 @@ con el modelo que elige `servicio/respaldo.py` (Bloque 41). Las lecciones
 salen del corpus (`servicio/corpus.py`), la misma fuente que usa el bot.
 """
 
-from servicio import cadena, conversacion, corpus, observabilidad, respaldo, seguridad
+from servicio import (
+    cadena,
+    claves,
+    config,
+    conversacion,
+    corpus,
+    observabilidad,
+    respaldo,
+    seguridad,
+)
 
 
 def construir_lecciones(curso):
@@ -22,6 +31,17 @@ LECCIONES = construir_lecciones(corpus.curso_activo())
 def responder(pregunta, sesion=None):
     """Devuelve (texto, [fuentes]) para una pregunta en lenguaje natural."""
     return cadena.ejecutar(pregunta, respaldo.elegir_modelo(), sesion)
+
+
+def consultar(pregunta, sesion=None):
+    """La respuesta completa; si contestó el respaldo, lo dice."""
+    with respaldo.recoger_avisos() as avisos:
+        texto, fuentes = responder(pregunta, sesion)
+        sugerencia = sugerir(pregunta, texto, sesion)
+    datos = {"respuesta": texto, "fuentes": fuentes, "sugerencia": sugerencia}
+    if avisos:
+        datos |= {"modelo": "respaldo", "aviso": avisos[0]}
+    return datos
 
 
 def olvidar(sesion):
@@ -54,6 +74,9 @@ def sugerir(pregunta, texto, sesion=None):
             mensaje = seguridad.limpiar_salida(mensaje, internos=cadena.instrucciones_internas(modelo))
     except Exception as error:  # la sugerencia es un extra: nunca tumba la consulta
         observabilidad.anotar(sugerencia_fallo=type(error).__name__)
+        if isinstance(error, claves.ClavesAgotadas) and config.respaldo_permitido():
+            respaldo.avisar(respaldo.AVISOS[error.motivo])
+            return None
         # Sin esto el estudiante vería "No encuentro esa información", igual que una abstención
         # real, aunque lo que falló fue el servicio (cuota, red). Se le dice qué pasó.
         return FALLO_DE_LA_SUGERENCIA
