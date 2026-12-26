@@ -109,6 +109,12 @@ def modelo_generacion():
     return os.environ.get("MODELO_GENERACION") or "gemini-3.5-flash-lite"
 
 
+def modelos_respaldo():
+    """Modelos que se prueban, en orden, si el principal falla por el proveedor."""
+    crudo = os.environ.get("MODELOS_RESPALDO") or "gemini-3.1-flash-lite,gemini-3-flash-preview"
+    return [m.strip() for m in crudo.split(",") if m.strip()]
+
+
 def modelo_embedding():
     return os.environ.get("MODELO_EMBEDDING") or "models/gemini-embedding-001"
 

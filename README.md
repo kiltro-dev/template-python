@@ -129,6 +129,7 @@ Las variables disponibles son estas:
 - `RECUPERACION` (configuración): `palabras` o `vectorial`. Por omisión, `palabras` (sin red). `vectorial` busca en el índice de embeddings; antes hay que ejecutar `python -m servicio.rag.indice` con la clave definida. Ver docs/corpus.md.
 - `PERMITIR_RESPALDO` (configuración): `1` deja que el respaldo atienda cuando el modelo real no está disponible. Por omisión, `0`: el servicio falla a la vista (503). Con `1`, también entra si todas las claves se agotan mientras corre: la respuesta copia un pasaje del curso, trae los campos `modelo` y `aviso`, y la página muestra ese aviso. Ver docs/respaldos.md.
 - `MODELO_GENERACION` (configuración): modelo de Gemini que genera las respuestas. Por omisión, `gemini-3.5-flash-lite`.
+- `MODELOS_RESPALDO` (configuración): modelos de Gemini, separados por coma, que se prueban en orden si el principal falla por el proveedor con todas las claves. Por omisión, `gemini-3.1-flash-lite,gemini-3-flash-preview`. Ver docs/respaldos.md.
 - `MODELO_EMBEDDING` (configuración): modelo de embeddings. Por omisión, models/gemini-embedding-001. Solo cuenta con `RECUPERACION=vectorial`. Las lecciones del corpus explican gemini-embedding-2: es el modelo que enseña el material, no el que Lucerna usa por omisión.
 - `TOP_K` (configuración): cuántos fragmentos se recuperan. Por omisión, 4. Solo con `RECUPERACION=vectorial`.
 - `UMBRAL` (configuración): similitud mínima para considerar un fragmento del curso. Por omisión, 0.66. Solo con `RECUPERACION=vectorial`.

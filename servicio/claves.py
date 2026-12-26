@@ -1,13 +1,17 @@
 """Varias claves de Gemini: cuál se usa y cuáles descansan (BL-1 / R-11).
 
-Ante una cuota agotada (429) o una clave inválida se pasa a la siguiente y
-se repite la misma llamada. La que falló queda en enfriamiento para no
-golpearla en cada consulta:
+Ante cualquier fallo se pasa a la siguiente clave y se repite la misma
+llamada, hasta que fallen todas. Si el fallo es de la clave (cuota agotada,
+429, o clave inválida), además queda en enfriamiento para no golpearla en
+cada consulta:
 
 - cuota por minuto: 65 s, la ventana del límite más un margen;
 - cuota diaria: 1 hora. Google la repone a medianoche del Pacífico; probar
   cada hora evita depender de zonas horarias y cuesta un intento rechazado;
-- clave inválida: 24 horas, no se arregla sola.
+- clave inválida (o proyecto sin plan gratis): 24 horas, no se arregla sola.
+
+Un fallo del proveedor (sobrecarga 5xx, red, tiempo agotado) no enfría: la
+clave sigue sirviendo y la próxima consulta la vuelve a probar.
 
 La cuota se lleva por uso (chat o embeddings), porque cada modelo tiene la
 suya; una clave inválida queda fuera para ambos. Todo vive en memoria del
@@ -73,22 +77,41 @@ def _enfriar(indice, clave, uso, motivo):
         )
 
 
-def rotar(uso, llamar):
-    """Devuelve llamar(clave) con la primera clave que pueda atender.
+def _anotar_fallo(indice, uso, error):
+    datos = observabilidad.actual()
+    if datos is not None:
+        datos.setdefault("claves_fallidas", []).append(
+            {"indice": indice, "uso": uso, "error": type(error).__name__}
+        )
 
-    Un fallo que no es de la clave (red, 503 del proveedor) sale tal cual.
+
+def rotar(uso, llamar, ultimo_inicio=None):
+    """Devuelve llamar(clave) con la primera clave que responda; prueba todas.
+
+    Si fallan todas y alguna por un fallo del proveedor, sale ese fallo; si
+    todas estaban agotadas o eran inválidas, ClavesAgotadas. ultimo_inicio (en
+    unidades de reloj): pasado ese momento no se empieza otra llamada.
     """
     claves = config.claves_modelo() or (config.clave_modelo(),)  # sin claves, dice cuál falta
+    del_proveedor = None
+    intentos = 0
     for indice, clave in enumerate(claves, start=1):
         if _motivo_vigente(clave, uso):
             continue
+        if intentos and ultimo_inicio is not None and reloj() > ultimo_inicio:
+            break
+        intentos += 1
         try:
             return llamar(clave)
         except Exception as error:
             motivo = clasificar(error)
             if motivo is None:
-                raise
+                del_proveedor = error
+                _anotar_fallo(indice, uso, error)
+                continue
             _enfriar(indice, clave, uso, motivo)
+    if del_proveedor is not None:
+        raise del_proveedor
     motivos = {_motivo_vigente(clave, uso) for clave in claves}
     # Se informa el que antes se recupera.
     motivo = next((m for m in ENFRIAMIENTO_S if m in motivos), "cuota_minuto")

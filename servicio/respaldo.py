@@ -3,7 +3,8 @@
 El respaldo cumple el mismo contrato que la pieza real, se activa
 solo si alguien lo permite y siempre se ve en /salud. Cuando contesta, la
 respuesta lleva un aviso para quien pregunta. También entra en ejecución, si
-todas las claves de Gemini se agotan.
+todas las claves de Gemini se agotan o si el proveedor falla con todas las
+claves y todos los modelos de respaldo.
 """
 
 import contextlib
@@ -33,7 +34,17 @@ AVISOS = {
         "Puedes volver a intentarlo en un minuto."
     ),
     "clave_invalida": f"El modelo no está disponible en este momento: {_CIERRE}",
+    "proveedor": (
+        f"El modelo no está disponible en este momento: {_CIERRE} "
+        "Puedes volver a intentarlo en un rato."
+    ),
 }
+
+
+class ProveedorCaido(Exception):
+    """Todas las claves y modelos fallaron por el proveedor (no por cuota)."""
+
+    motivo = "proveedor"
 
 _avisos = contextvars.ContextVar("avisos", default=None)
 
@@ -75,7 +86,7 @@ class ModeloReal:
         contexto, _, pregunta = resto.partition("\nPregunta:")
         try:
             return self._responder(pregunta.strip(), contexto, None)
-        except claves.ClavesAgotadas as error:
+        except (claves.ClavesAgotadas, ProveedorCaido) as error:
             self._ceder(error)
             return ModeloSimulado().generar(prompt)
 
@@ -85,7 +96,7 @@ class ModeloReal:
 
         try:
             return self._responder(pregunta, formatear_contexto(fragmentos), sesion)
-        except claves.ClavesAgotadas as error:
+        except (claves.ClavesAgotadas, ProveedorCaido) as error:
             self._ceder(error)
         # El respaldo en ejecución copia un solo pasaje y cita solo ese.
         self.fragmentos_usados = fragmentos[:1]
@@ -117,7 +128,7 @@ class ModeloReal:
         try:
             return cadenas.generar(pregunta, contexto, sesion, SIN_INFORMACION)
         except cadenas.ErrorProveedor as error:
-            raise ModeloNoDisponible(str(error)) from None
+            raise ProveedorCaido(str(error)) from None
 
     @staticmethod
     def instrucciones():

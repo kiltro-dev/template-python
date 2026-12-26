@@ -10,6 +10,9 @@ services:
       MODELO: ${MODELO:-simulado}
       PERMITIR_RESPALDO: ${PERMITIR_RESPALDO:-0}
       RECUPERACION: ${RECUPERACION:-palabras}
+      # Vacíos: los modelos por omisión de servicio/config.py.
+      MODELO_GENERACION: ${MODELO_GENERACION:-}
+      MODELOS_RESPALDO: ${MODELOS_RESPALDO:-}
       # Demo pública (ver README, Configuración). Los topes en 0: sin límite.
       LIMITE_PREGUNTAS_IP: ${LIMITE_PREGUNTAS_IP:-0}
       LIMITE_PREGUNTAS_DIA: ${LIMITE_PREGUNTAS_DIA:-0}

@@ -80,6 +80,7 @@ se conserva a propósito: es la que la matriz declara.
 | `RECUPERACION` | `palabras`, `vectorial` | `palabras` (sin red, determinista) |
 | `MODELO` | `simulado`, `real` | `simulado` |
 | `MODELO_GENERACION` | id de Gemini | `gemini-3.5-flash-lite` |
+| `MODELOS_RESPALDO` | ids de Gemini separados por coma | `gemini-3.1-flash-lite,gemini-3-flash-preview` |
 | `MODELO_EMBEDDING` | id de Gemini | `models/gemini-embedding-001` (3072 dimensiones) |
 | `TOP_K`, `UMBRAL` | entero y similitud mínima | `4` y el valor calibrado en `servicio/config.py` |
 | `CORPUS_DIR`, `INDICE_DIR` | carpetas | `corpus/con-fuente`, `indice/` |
