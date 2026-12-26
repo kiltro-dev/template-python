@@ -27,12 +27,12 @@ AVISO_SIN_MODELO = (
 _CIERRE = "esta respuesta la dio el modelo simulado, que copia el pasaje más relevante de la lección."
 AVISO_REGION = "En tu región, esta demo responde con el modelo simulado, que copia pasajes del curso."
 AVISOS = {
-    "cuota_diaria": f"Se agotó la cuota gratuita de Gemini por hoy: {_CIERRE}",
+    "cuota_diaria": f"Se agotó la cuota del modelo por hoy: {_CIERRE}",
     "cuota_minuto": (
-        f"Gemini llegó a su límite gratuito por ahora: {_CIERRE} "
+        f"El modelo llegó a su límite por ahora: {_CIERRE} "
         "Puedes volver a intentarlo en un minuto."
     ),
-    "clave_invalida": f"Gemini no está disponible en este momento: {_CIERRE}",
+    "clave_invalida": f"El modelo no está disponible en este momento: {_CIERRE}",
 }
 
 _avisos = contextvars.ContextVar("avisos", default=None)
