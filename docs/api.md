@@ -101,6 +101,7 @@ Devuelve la respuesta y los documentos que la respaldan.
 | `sugerencia` | texto (opcional) | Solo si no hay respuesta y atiende el modelo real: cómo seguir. |
 | `modelo` | texto (opcional) | Solo si contestó el respaldo: "respaldo". |
 | `aviso` | texto (opcional) | Solo si contestó el respaldo: qué decirle a quien pregunta. |
+| `restantes` | entero (opcional) | Solo con tope por visitante: preguntas que le quedan hoy. |
 
 **Respuestas**
 

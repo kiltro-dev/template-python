@@ -1,19 +1,23 @@
 """Capa HTTP: aplicación FastAPI y endpoints (sin lógica de negocio)."""
 
 import contextlib
+import csv
+import hmac
+import io
 import time
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Path, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
-from servicio import claves, config, errores, logica, observabilidad, respaldo
+from servicio import claves, config, demo, errores, logica, observabilidad, respaldo
 from servicio.conversacion import FORMATO_SESION
 from servicio.errores import registrar
 from servicio.esquemas import (
     Consulta,
     Curso,
     ErrorRespuesta,
+    Interesado,
     Leccion,
     Respuesta,
 )
@@ -24,6 +28,7 @@ from servicio.rag import recuperar
 async def ciclo_de_vida(app):
     observabilidad.configurar()
     config.recuperacion()  # una configuración inválida no arranca
+    demo.comprobar()
     yield
 
 
@@ -116,9 +121,80 @@ def salud():
     summary="Consultar el material",
     responses={422: ERRORES[422], 503: ERRORES[503]},
 )
-def consultar(consulta: Consulta):
+def consultar(consulta: Consulta, request: Request):
     """Devuelve la respuesta y los documentos que la respaldan."""
-    return Respuesta(**logica.consultar(consulta.pregunta, consulta.sesion))
+    cupo = demo.reservar(_ip_visitante(request))
+    try:
+        datos = logica.consultar(consulta.pregunta, consulta.sesion)
+    except Exception:
+        demo.devolver(cupo)
+        raise
+    if cupo:
+        restantes = cupo.restantes
+        if datos.get("sugerencia") == logica.FALLO_DE_LA_SUGERENCIA:
+            demo.devolver(cupo)
+            restantes = None if restantes is None else restantes + 1
+        datos = datos | {"restantes": restantes}
+    return Respuesta(**datos)
+
+
+def _ip_visitante(request):
+    """La interfaz la manda en X-Cliente-Ip. Se confía porque en la demo
+    pública el puerto de la API no se publica."""
+    directa = request.client.host if request.client else ""
+    return request.headers.get("x-cliente-ip") or directa
+
+
+MENSAJES_DE_LIMITE = {
+    "visitante": "Ya usaste tus preguntas de prueba de hoy.",
+    "global": "La demo llegó a su tope de preguntas de hoy.",
+    "envios": "Ya recibimos tus datos hoy.",
+}
+
+
+@app.exception_handler(demo.LimiteAlcanzado)
+async def limite_alcanzado(request: Request, exc: demo.LimiteAlcanzado):
+    observabilidad.anotar(limite=exc.motivo)
+    return errores.error(
+        429, "limite_alcanzado", MENSAJES_DE_LIMITE[exc.motivo],
+        limite=True, motivo=exc.motivo, maximo=exc.maximo,
+    )
+
+
+# Fuera del esquema público: son de la demo, no de la API del curso.
+
+
+@app.post("/interesados", include_in_schema=False)
+def dejar_contacto(interesado: Interesado, request: Request):
+    """Guarda el contacto de quien quiere saber del producto."""
+    if not interesado.referencia:  # al robot se le responde igual
+        demo.guardar_interesado(_ip_visitante(request), interesado.model_dump())
+    return {"estado": "recibido"}
+
+
+@app.get("/interesados", include_in_schema=False)
+def ver_interesados(request: Request, formato: Literal["json", "csv"] = "json"):
+    """Solo para el dueño (Authorization: Bearer INTERESADOS_CLAVE)."""
+    clave = config.clave_interesados()
+    if not clave:
+        raise HTTPException(404, "Not Found")
+    recibida = request.headers.get("authorization", "")
+    if not hmac.compare_digest(recibida.encode(), f"Bearer {clave}".encode()):
+        raise HTTPException(401, "Falta la clave o no es válida.", {"WWW-Authenticate": "Bearer"})
+    filas = demo.listar_interesados()
+    if formato == "json":
+        return JSONResponse({"interesados": filas}, headers={"Cache-Control": "no-store"})
+    salida = io.StringIO()
+    escritor = csv.DictWriter(salida, demo.CAMPOS)
+    escritor.writeheader()
+    escritor.writerows({c: _celda(v) for c, v in fila.items()} for fila in filas)
+    return Response(salida.getvalue(), media_type="text/csv; charset=utf-8",
+                    headers={"Cache-Control": "no-store"})
+
+
+def _celda(texto):
+    """Una celda que empieza como fórmula se ejecutaría al abrir el CSV."""
+    return "'" + texto if texto.startswith(("=", "+", "-", "@", "\t", "\r")) else texto
 
 
 @app.delete(

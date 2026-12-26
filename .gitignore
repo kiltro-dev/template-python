@@ -28,6 +28,10 @@ package-lock.json
 # Apuntes de estudio (sitio personal, no se sube)
 apuntes/
 
+# Base de la demo: contactos de personas, nunca se sube
+datos/*.db
+datos/*.db-*
+
 # Índice vectorial generado (se reconstruye con src/indexar_corpus.py)
 vectorstore/
 

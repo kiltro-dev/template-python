@@ -19,7 +19,7 @@ def api_en_memoria(monkeypatch):
     """_leer_api habla con la API en memoria y guarda las cabeceras enviadas."""
     enviadas = []
 
-    def leer(ruta, datos=None, metodo="GET", traza=None, timeout=30):
+    def leer(ruta, datos=None, metodo="GET", traza=None, timeout=30, ip=None):
         cabeceras = {"X-Request-ID": traza} if traza else {}
         enviadas.append(cabeceras)
         r = api_cliente.request(metodo, ruta, json=datos, headers=cabeceras)
@@ -177,7 +177,7 @@ def test_un_id_de_leccion_mal_formado_no_llega_a_la_api(malo, api_en_memoria):
 def test_la_pagina_envia_solo_la_sesion_y_no_los_turnos(monkeypatch):
     enviados = []
 
-    def leer(ruta, datos=None, metodo="GET", traza=None, timeout=30):
+    def leer(ruta, datos=None, metodo="GET", traza=None, timeout=30, ip=None):
         enviados.append(datos)
         return {"respuesta": "ok", "fuentes": []}
 

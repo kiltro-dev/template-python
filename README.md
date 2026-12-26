@@ -135,6 +135,12 @@ Las variables disponibles son estas:
 - `CORPUS_DIR` (configuración): carpeta del curso, relativa a la raíz. Por omisión, `corpus/con-fuente`.
 - `INDICE_DIR` (configuración): carpeta del índice vectorial. Por omisión, `indice`.
 - `API_URL` (configuración): dirección de la API que usa la interfaz. Por omisión, `http://api:8000`, que solo existe dentro de Docker; sin contenedor, usa `http://127.0.0.1:8000`.
+- `LIMITE_PREGUNTAS_IP` (configuración): preguntas de prueba por visitante y por día (UTC). Por omisión, `0`: sin límite.
+- `LIMITE_PREGUNTAS_DIA` (configuración): tope de preguntas al día entre todos, para cuidar la cuota. Por omisión, `0`: sin tope.
+- `SAL_VISITANTES` (secreto): sal con la que se resume la IP; la base nunca guarda la IP. Vacía, se genera una al azar en cada arranque y el cupo por visitante vuelve a cero al reiniciar.
+- `INTERESADOS_CLAVE` (secreto): clave para leer los contactos. Vacía, la lectura responde 404.
+- `DEMO_DB` (configuración): archivo SQLite de contactos y cupos. Por omisión, el archivo demo.db de la carpeta datos.
+- `CABECERA_IP` (configuración): cabecera del proxy de la que la interfaz toma la IP del visitante. Por omisión, `X-Vercel-Forwarded-For`; si no viene, usa la última entrada de `X-Forwarded-For`.
 
 En `.env.example` las opcionales vienen comentadas: descomenta solo la que quieras cambiar. Una variable opcional vacía vale lo mismo que ausente.
 
@@ -146,6 +152,18 @@ En `.env.example` las opcionales vienen comentadas: descomenta solo la que quier
 - Da igual crear el `.env` antes o después de `--build`; solo tiene que existir cuando ejecutes `docker compose up`.
 - Si lo cambias con los servicios ya arrancados, ejecuta de nuevo `docker compose up -d`: recrea el contenedor con los valores nuevos. `docker compose restart` **no** los recarga, porque reinicia el mismo contenedor con los valores anteriores.
 - `--build` solo hace falta si cambias el código o el corpus, que sí van dentro de la imagen.
+
+## Demo pública: límite y contactos
+
+Con `LIMITE_PREGUNTAS_IP` mayor que 0, cada visitante tiene esas preguntas al día; al pasarlas, el chat lo invita a dejar su contacto. El cupo se cuenta en la API, así que su puerto no debe quedar accesible desde internet: quien la llame directo puede declarar cualquier IP.
+
+Antes de activarlo con Docker, da al usuario del contenedor permiso para escribir la base: `sudo chown 10001:10001 datos`. Si no puede escribirla, la API no arranca.
+
+Los contactos se leen en el servidor con `python3 ver_interesados.py`. También los entrega la API en JSON, o en CSV con `?formato=csv`:
+
+```bash
+curl -s -H "Authorization: Bearer $INTERESADOS_CLAVE" "http://127.0.0.1:8000/interesados?formato=csv"
+```
 
 ## Instalación para desarrollo
 

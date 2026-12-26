@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"  # la de los Dockerfile
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Pruebas
+        run: python -m pytest -q
+      - name: README
+        run: python verificar_readme.py
+      - name: Entrega  # usa "docker compose config", que no levanta nada
+        run: python verificar_entrega.py
+      - name: Matriz de pruebas
+        run: python verificar_matriz.py
+      - name: Riesgos
+        run: python verificar_riesgos.py
+      - name: Secretos
+        run: python buscar_secretos.py
+      - name: Diagramas C4
+        run: python docs/c4/generar_c4.py --comprobar

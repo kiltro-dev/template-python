@@ -43,5 +43,25 @@
 .formulario textarea:focus { outline: none; border-color: var(--agua); box-shadow: 0 0 0 3px var(--agua-fondo); }
 .formulario-pie { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .contador { font: 12px var(--f-codigo); color: var(--tinta-suave); }
+/* La demo pública: cupo que queda y tarjeta del tope */
+.restantes { margin-left: auto; font-size: 12px; line-height: 1.3; text-align: right; color: var(--tinta-suave); }
+.mensaje.limite { flex: none; max-width: 100%; width: 100%; white-space: normal; border: 1px solid color-mix(in srgb, var(--agua) 35%, transparent); background: var(--agua-fondo); }
+.mensaje.limite p { margin: 0 0 8px; }
+.limite-titulo { font-weight: 600; }
+.contacto { position: relative; display: flex; flex-direction: column; gap: 8px; margin-top: 4px; font-size: 13px; }
+.contacto-campo { display: flex; flex-direction: column; gap: 3px; color: var(--tinta-suave); }
+.contacto-campo input, .contacto-campo textarea {
+  width: 100%; font: inherit; font-size: 14px; color: var(--tinta);
+  background: var(--papel); border: 1px solid var(--borde); border-radius: 10px; padding: 7px 10px; resize: vertical;
+}
+.contacto-campo input:focus, .contacto-campo textarea:focus { outline: none; border-color: var(--agua); box-shadow: 0 0 0 3px var(--superficie); }
+.contacto-trampa { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.contacto-aviso { display: flex; align-items: flex-start; gap: 7px; line-height: 1.4; }
+.contacto-aviso input { margin-top: 2px; accent-color: var(--agua); }
+.contacto .boton { align-self: flex-start; }
+.contacto-estado { margin: 0 !important; min-height: 1em; color: var(--tinta-suave); }
+.contacto-estado:empty { display: none; }
+.contacto-estado.error { color: var(--cita); }
+.contacto-gracias { margin: 0 !important; font-weight: 600; color: var(--agua); }
 .ir-al-chat { display: none; }
 .ir-al-chat svg { width: 17px; height: 17px; margin-right: 7px; vertical-align: -3px; }

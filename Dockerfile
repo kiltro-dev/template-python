@@ -6,7 +6,8 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY servicio/ servicio/
 COPY corpus/ corpus/
-RUN useradd --create-home --uid 10001 app
+RUN useradd --create-home --uid 10001 app \
+    && mkdir datos && chown app datos
 USER app
 EXPOSE 8000
 HEALTHCHECK --interval=5s --timeout=3s --retries=3 \

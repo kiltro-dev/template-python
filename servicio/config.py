@@ -51,6 +51,34 @@ def clave_modelo():
     return claves[0]
 
 
+# --- Demo pública (servicio/demo.py) ---
+
+
+def _tope(nombre, valor):
+    """Un tope: entero desde 0, donde 0 (o vacío) es sin límite."""
+    valor = (valor or "").strip() or "0"
+    if not valor.isdecimal():
+        raise ConfiguracionIncompleta(f"{nombre} debe ser un número entero, 0 o más.")
+    return int(valor)
+
+
+def limite_preguntas_ip():
+    return _tope("LIMITE_PREGUNTAS_IP", os.environ.get("LIMITE_PREGUNTAS_IP"))
+
+
+def limite_preguntas_dia():
+    return _tope("LIMITE_PREGUNTAS_DIA", os.environ.get("LIMITE_PREGUNTAS_DIA"))
+
+
+def clave_interesados():
+    """Secreto para leer los contactos; vacío, la ruta no existe."""
+    return os.environ.get("INTERESADOS_CLAVE", "")
+
+
+def demo_db():
+    return Path(os.environ.get("DEMO_DB") or RAIZ / "datos" / "demo.db")
+
+
 # --- Corpus y RAG (fuente única de verdad, ver docs/corpus.md) ---
 
 RAIZ = Path(__file__).resolve().parent.parent

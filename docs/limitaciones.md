@@ -16,3 +16,12 @@ apunta a la evidencia, al riesgo de la matriz que la cubre
 | LIM-07 | No detecta una afirmación agregada a una respuesta correcta. | alucinaciones:H-06 | R-06 | La respuesta puede incluir un dato que la lección no respalda, si no trae cifras. | Revisión manual de 20 respuestas por semana contra la lección (D-06). |
 | LIM-08 | No detecta una cifra distinta de la que trae el curso. | alucinaciones:H-07 | R-06 | Un número que el curso no dice puede llegar atribuido al curso. | Revisión manual de las cifras que atribuye al curso; el tutor puede aportar cifras suyas marcadas «En general:» (D-06). |
 | LIM-09 | No detecta cifras escritas en letras. | alucinaciones:H-08 | R-06 | Un precio como «cincuenta centavos» puede llegar sin respaldo. | Revisión manual de las cifras en letras (D-06). |
+
+## Límite de la demo pública
+
+El límite de preguntas por visitante se cuenta por IP: quienes comparten una
+salida a internet (una oficina, un colegio) comparten el cupo, y quien cambia
+de red obtiene uno nuevo. Además, la IP sale de una cabecera que escribe el
+proxy: quien llegue al servidor sin pasar por él puede inventarla. Para eso
+está el tope diario entre todos (`LIMITE_PREGUNTAS_DIA`), que no depende de la
+IP. No tiene identificador porque no sale de una prueba.

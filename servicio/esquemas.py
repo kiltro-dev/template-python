@@ -1,5 +1,7 @@
 """Contrato del servicio: qué entra y qué sale (modelos Pydantic)."""
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from servicio.conversacion import FORMATO_SESION
@@ -39,6 +41,23 @@ class Respuesta(BaseModel):
     )
     aviso: str | None = Field(
         default=None, description="Solo si contestó el respaldo: qué decirle a quien pregunta."
+    )
+    restantes: int | None = Field(
+        default=None, description="Solo con tope por visitante: preguntas que le quedan hoy."
+    )
+
+
+class Interesado(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    nombre: str = Field(min_length=1, max_length=80)
+    email: str = Field(max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$")
+    organizacion: str = Field(default="", max_length=120)
+    mensaje: str = Field(default="", max_length=1000)
+    acepta: Literal[True] = Field(description="Aceptó el aviso de uso de los datos.")
+    referencia: str = Field(
+        default="", max_length=2000,
+        description="Campo trampa: oculto en la página; si viene lleno, es un robot.",
     )
 
 

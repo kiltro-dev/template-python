@@ -10,10 +10,19 @@ services:
       MODELO: ${MODELO:-simulado}
       PERMITIR_RESPALDO: ${PERMITIR_RESPALDO:-0}
       RECUPERACION: ${RECUPERACION:-palabras}
+      # Demo pública (ver README, Configuración). Los topes en 0: sin límite.
+      LIMITE_PREGUNTAS_IP: ${LIMITE_PREGUNTAS_IP:-0}
+      LIMITE_PREGUNTAS_DIA: ${LIMITE_PREGUNTAS_DIA:-0}
+      SAL_VISITANTES: ${SAL_VISITANTES:-}
+      INTERESADOS_CLAVE: ${INTERESADOS_CLAVE:-}
+      DEMO_DB: ${DEMO_DB:-}
     volumes:
       # Índice vectorial generado con `python -m servicio.rag.indice`;
       # solo lectura: el servicio nunca lo reconstruye.
       - ./indice:/app/indice:ro
+      # Contactos y cupos de la demo. El contenedor corre con el usuario 10001:
+      # en el servidor, `sudo chown 10001:10001 datos` una vez.
+      - ./datos:/app/datos
     ports:
       - "8000:8000"
   interfaz:
@@ -21,6 +30,7 @@ services:
     image: lucerna/interfaz:0.2
     environment:
       API_URL: http://api:8000
+      CABECERA_IP: ${CABECERA_IP:-X-Vercel-Forwarded-For}
     ports:
       - "8080:8000"
     depends_on:

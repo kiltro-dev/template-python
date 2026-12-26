@@ -1,6 +1,7 @@
 import { curso, porId, leccionActual, tactil } from "../../estado.js";
 import { guardar, leer } from "../../utils/almacen.js";
 import { crear } from "../../utils/dom.js";
+import { mostrarRestantes, tarjetaLimite } from "./limite.js";
 
 /* ---------- Chat ---------- */
 var formulario = document.getElementById("formulario");
@@ -59,14 +60,29 @@ function pintarFuentes(li, fuentes) {
   li.appendChild(caja);
 }
 function pintar(m) {
+  if (m.limite) return mostrar(tarjetaLimite(m.limite));
   var li = crear("li", "mensaje " + m.clase, m.texto);
   if (m.aviso) li.insertBefore(crear("span", "aviso-respaldo", m.aviso), li.firstChild);
   if (m.fuentes) pintarFuentes(li, m.fuentes);
   if (m.traza) li.appendChild(crear("span", "traza", m.traza));
+  return mostrar(li);
+}
+function mostrar(li) {
   mensajes.appendChild(li);
   if (borrar) borrar.hidden = false;
-  alFinal();
+  // La tarjeta del tope es alta: se muestra desde su comienzo.
+  if (li.classList.contains("limite")) {
+    mensajes.scrollTop += li.getBoundingClientRect().top - mensajes.getBoundingClientRect().top - 8;
+  } else alFinal();
   return li;
+}
+// Una sola tarjeta del tope en la conversación: la nueva reemplaza a la anterior.
+function agregarLimite(limite) {
+  historial = historial.filter(function (m) { return !m.limite; });
+  var anterior = mensajes.querySelector(".limite");
+  if (anterior) anterior.remove();
+  agregar({ clase: "tutor", limite: limite });
+  if (limite.motivo === "visitante") mostrarRestantes(0);
 }
 function agregar(m) {
   historial.push(m);
@@ -77,6 +93,7 @@ function agregar(m) {
 // La conversación sigue al cambiar de lección (por pestaña, no se guarda en el servidor).
 try { historial = JSON.parse(leer(CLAVE_CHAT, sessionStorage) || "[]"); } catch (e) { historial = []; }
 historial.forEach(pintar);
+mostrarRestantes();
 
 function mensajeDeError(estado, datos) {
   if (estado === 422) return "La pregunta debe tener entre 3 y 500 caracteres.";
@@ -120,6 +137,9 @@ export function enviarPregunta(texto) {
           aviso: res.datos.aviso || "",
           traza: res.traza ? "traza " + res.traza.slice(0, 8) + " · " + ms + " ms" : ""
         });
+        mostrarRestantes(res.datos.restantes);
+      } else if (res.estado === 429 && res.datos && res.datos.limite) {
+        agregarLimite({ motivo: res.datos.motivo, maximo: res.datos.maximo });
       } else {
         agregar({
           clase: "tutor error",

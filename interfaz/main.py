@@ -70,11 +70,26 @@ def _traza(request):
     return propuesto if FORMATO_TRAZA.match(propuesto) else uuid.uuid4().hex
 
 
-def _leer_api(ruta, datos=None, metodo="GET", traza=None, timeout=TIMEOUT_CONSULTA):
+def _ip_cliente(request):
+    """La IP del visitante detrás de los proxies: la cabecera que escribe Vercel
+    (CABECERA_IP, primera entrada); si no, la última de X-Forwarded-For."""
+    cabecera = os.environ.get("CABECERA_IP") or "X-Vercel-Forwarded-For"
+    ip = request.headers.get(cabecera, "").split(",")[0].strip()
+    if not ip:
+        cadena = ",".join(request.headers.getlist("x-forwarded-for"))
+        ip = cadena.split(",")[-1].strip()
+    if not ip and request.client:
+        ip = request.client.host
+    return ip[:64]
+
+
+def _leer_api(ruta, datos=None, metodo="GET", traza=None, timeout=TIMEOUT_CONSULTA, ip=None):
     cuerpo = json.dumps(datos).encode() if datos is not None else None
     cabeceras = {"Content-Type": "application/json"}
     if traza:
         cabeceras["X-Request-ID"] = traza
+    if ip:
+        cabeceras["X-Cliente-Ip"] = ip
     peticion = urllib.request.Request(
         API_URL + ruta, data=cuerpo, headers=cabeceras, method=metodo,
     )
@@ -146,8 +161,18 @@ def _consultar(texto, request, sesion=None):
     cuerpo = {"pregunta": texto}
     if sesion:
         cuerpo["sesion"] = sesion
+    return _enviar("/consultas", cuerpo, request, traza)
+
+
+@app.post("/interesados")
+def interesados(datos: dict, request: Request):
+    """El formulario de contacto. La lista no se publica aquí: solo en la API."""
+    return _enviar("/interesados", datos, request, _traza(request))
+
+
+def _enviar(ruta, cuerpo, request, traza):
     try:
-        datos = _leer_api("/consultas", cuerpo, "POST", traza)
+        datos = _leer_api(ruta, cuerpo, "POST", traza, ip=_ip_cliente(request))
         return _con_traza(JSONResponse(datos), traza)
     except urllib.error.HTTPError as e:
         return _con_traza(JSONResponse(json.loads(e.read()), status_code=e.code), traza)
