@@ -31,6 +31,8 @@ services:
     environment:
       API_URL: http://api:8000
       CABECERA_IP: ${CABECERA_IP:-X-Vercel-Forwarded-For}
+      # Clave compartida con la función de Vercel; vacía, /preguntar no la exige.
+      PROXY_CLAVE: ${PROXY_CLAVE:-}
     ports:
       - "8080:8000"
     depends_on:

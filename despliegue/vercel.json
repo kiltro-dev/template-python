@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
+    { "source": "/preguntar", "destination": "/api/preguntar" },
     { "source": "/", "destination": "https://lucerna.155.181.47.15.nip.io/" },
     { "source": "/:path*", "destination": "https://lucerna.155.181.47.15.nip.io/:path*" }
   ]

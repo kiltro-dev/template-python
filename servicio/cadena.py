@@ -15,7 +15,7 @@ el índice de embeddings (servicio/rag/), con el mismo contrato.
 import re
 import unicodedata
 
-from servicio import config, conversacion, corpus, fundamentacion, observabilidad, seguridad
+from servicio import config, conversacion, corpus, fundamentacion, observabilidad, region, seguridad
 from servicio.contratos import Fragmento, exigir
 
 
@@ -47,7 +47,8 @@ def normalizar(texto):
 
 def recuperar(pregunta):
     """Devuelve los fragmentos del material que sirven a la pregunta."""
-    if config.recuperacion() == "vectorial":
+    # Embeber la pregunta también es llamar al proveedor: en región restringida, por palabras.
+    if config.recuperacion() == "vectorial" and not region.restringida():
         from servicio.rag.recuperar import RecuperacionNoDisponible, vectorial
 
         try:

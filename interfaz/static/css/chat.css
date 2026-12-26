@@ -43,6 +43,7 @@
 .formulario textarea:focus { outline: none; border-color: var(--agua); box-shadow: 0 0 0 3px var(--agua-fondo); }
 .formulario-pie { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .contador { font: 12px var(--f-codigo); color: var(--tinta-suave); }
+.chat-aviso { margin: 0; font-size: 11.5px; line-height: 1.4; color: var(--tinta-suave); }
 /* La demo pública: cupo que queda y tarjeta del tope */
 .restantes { margin-left: auto; font-size: 12px; line-height: 1.3; text-align: right; color: var(--tinta-suave); }
 .mensaje.limite { flex: none; max-width: 100%; width: 100%; white-space: normal; border: 1px solid color-mix(in srgb, var(--agua) 35%, transparent); background: var(--agua-fondo); }

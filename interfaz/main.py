@@ -9,6 +9,7 @@ Rutas que usan los verificadores y deben seguir iguales: /, /salud,
 /preguntar?texto= y /leccion?leccion_id=.
 """
 
+import hmac
 import html
 import json
 import os
@@ -83,13 +84,33 @@ def _ip_cliente(request):
     return ip[:64]
 
 
-def _leer_api(ruta, datos=None, metodo="GET", traza=None, timeout=TIMEOUT_CONSULTA, ip=None):
+def _visitante(request):
+    """La IP y el país de quien pregunta, o None si no llegó por el proxy.
+
+    Con PROXY_CLAVE solo se atiende lo que trae esa clave, que agrega la
+    función de Vercel: así nadie llama directo declarando otra IP u otro país.
+    Sin ella (uso local) no se exige nada ni se sabe el país.
+    """
+    clave = os.environ.get("PROXY_CLAVE", "").strip()
+    if not clave:
+        return _ip_cliente(request), None
+    recibida = request.headers.get("x-proxy-clave", "")
+    if not hmac.compare_digest(recibida.encode(), clave.encode()):
+        return None
+    ip = request.headers.get("x-visitante-ip", "").strip()[:64] or _ip_cliente(request)
+    return ip, request.headers.get("x-visitante-pais", "").strip()[:2] or None
+
+
+def _leer_api(ruta, datos=None, metodo="GET", traza=None, timeout=TIMEOUT_CONSULTA, ip=None,
+              pais=None):
     cuerpo = json.dumps(datos).encode() if datos is not None else None
     cabeceras = {"Content-Type": "application/json"}
     if traza:
         cabeceras["X-Request-ID"] = traza
     if ip:
         cabeceras["X-Cliente-Ip"] = ip
+    if pais:
+        cabeceras["X-Cliente-Pais"] = pais
     peticion = urllib.request.Request(
         API_URL + ruta, data=cuerpo, headers=cabeceras, method=metodo,
     )
@@ -158,21 +179,25 @@ def olvidar(request: Request, sesion: str = RutaURL(pattern=SESION)):
 def _consultar(texto, request, sesion=None):
     """Envía la pregunta (y su sesión) a la API; devuelve su respuesta tal cual."""
     traza = _traza(request)
+    visitante = _visitante(request)
+    if visitante is None:
+        return _con_traza(JSONResponse({"codigo": "directo"}, status_code=403), traza)
     cuerpo = {"pregunta": texto}
     if sesion:
         cuerpo["sesion"] = sesion
-    return _enviar("/consultas", cuerpo, request, traza)
+    return _enviar("/consultas", cuerpo, traza, *visitante)
 
 
 @app.post("/interesados")
 def interesados(datos: dict, request: Request):
     """El formulario de contacto. La lista no se publica aquí: solo en la API."""
-    return _enviar("/interesados", datos, request, _traza(request))
+    return _enviar("/interesados", datos, _traza(request), _ip_cliente(request))
 
 
-def _enviar(ruta, cuerpo, request, traza):
+def _enviar(ruta, cuerpo, traza, ip, pais=None):
     try:
-        datos = _leer_api(ruta, cuerpo, "POST", traza, ip=_ip_cliente(request))
+        extra = {"pais": pais} if pais else {}  # solo llega por el proxy
+        datos = _leer_api(ruta, cuerpo, "POST", traza, ip=ip, **extra)
         return _con_traza(JSONResponse(datos), traza)
     except urllib.error.HTTPError as e:
         return _con_traza(JSONResponse(json.loads(e.read()), status_code=e.code), traza)

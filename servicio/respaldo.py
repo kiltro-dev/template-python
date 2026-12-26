@@ -9,7 +9,7 @@ todas las claves de Gemini se agotan.
 import contextlib
 import contextvars
 
-from servicio import claves, config, conversacion, observabilidad
+from servicio import claves, config, conversacion, observabilidad, region
 from servicio.cadena import SIN_INFORMACION, ModeloSimulado
 
 # Integrado y probado contra Gemini (servicio/rag/cadenas.py, 2026-12-09).
@@ -25,6 +25,7 @@ AVISO_SIN_MODELO = (
     "que copia pasajes del curso."
 )
 _CIERRE = "esta respuesta la dio el modelo simulado, que copia el pasaje más relevante de la lección."
+AVISO_REGION = "En tu región, esta demo responde con el modelo simulado, que copia pasajes del curso."
 AVISOS = {
     "cuota_diaria": f"Se agotó la cuota gratuita de Gemini por hoy: {_CIERRE}",
     "cuota_minuto": (
@@ -142,8 +143,16 @@ class ModeloRespaldo(ModeloSimulado):
         return super().generar(prompt)
 
 
+class ModeloRegion(ModeloSimulado):
+    """Atiende donde no se puede llamar al proveedor; el aviso lo pone logica."""
+
+    nombre = "respaldo"
+
+
 def elegir_modelo():
     """Devuelve el modelo que atiende ahora, o falla a la vista."""
+    if region.restringida():
+        return ModeloRegion()
     if config.modelo_pedido() != "real":
         return ModeloSimulado()
     motivo = ModeloReal.motivo_no_disponible()

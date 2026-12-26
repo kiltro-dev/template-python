@@ -25,3 +25,17 @@ de red obtiene uno nuevo. Además, la IP sale de una cabecera que escribe el
 proxy: quien llegue al servidor sin pasar por él puede inventarla. Para eso
 está el tope diario entre todos (`LIMITE_PREGUNTAS_DIA`), que no depende de la
 IP. No tiene identificador porque no sale de una prueba.
+
+## Región y plan gratis del modelo
+
+La demo usa el plan gratis de la API de Gemini, cuyos
+[términos](https://aistudio.google.com/docs/terms) dicen que Google usa el
+contenido para mejorar sus productos, que personas pueden leerlo y que para
+usuarios del Espacio Económico Europeo, Suiza o el Reino Unido solo valen los
+servicios pagos. Por eso, a quien llega desde esos países le responde el modelo
+simulado, con un aviso, y la pregunta no sale hacia Gemini. El país lo estima
+Vercel por la IP: una VPN lo cambia, y si no viene se permite. La regla solo
+rige con `PROXY_CLAVE` configurada (que además cierra las llamadas directas a
+`/preguntar`). El chat pide no escribir datos personales ni información
+confidencial, pero nada lo impide. No tiene identificador porque no sale de una
+prueba.
