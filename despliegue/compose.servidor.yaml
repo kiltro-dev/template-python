@@ -1,0 +1,20 @@
+# Solo para el servidor de la demo. Uso, desde la raíz del repo:
+#   docker compose -f compose.yaml -f despliegue/compose.servidor.yaml up -d --build
+# Nada se publica en el host: el gateway Caddy llega a la interfaz por la red
+# externa "gateway", y la API queda solo en la red interna del proyecto.
+services:
+  api:
+    ports: !reset []
+    restart: unless-stopped
+    container_name: lucerna-api
+  interfaz:
+    ports: !reset []
+    restart: unless-stopped
+    container_name: lucerna-interfaz
+    # En la red gateway "api" es otro servicio: usar el nombre único.
+    environment:
+      API_URL: http://lucerna-api:8000
+    networks: [default, gateway]
+networks:
+  gateway:
+    external: true

@@ -1,0 +1,5 @@
+# Lucerna (demo pública). La interfaz está en la red gateway; la API no se publica.
+lucerna.155.181.47.15.nip.io {
+	encode gzip zstd
+	reverse_proxy lucerna-interfaz:8000
+}

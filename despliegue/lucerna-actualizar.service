@@ -1,0 +1,9 @@
+[Unit]
+Description=Lucerna: despliegue continuo desde main (si la CI pasó)
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+ExecStart=/home/ubuntu/lucerna/despliegue/actualizar.sh
