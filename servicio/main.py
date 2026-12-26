@@ -125,7 +125,9 @@ def consultar(consulta: Consulta, request: Request):
     """Devuelve la respuesta y los documentos que la respaldan."""
     cupo = demo.reservar(_ip_visitante(request))
     try:
-        datos = logica.consultar(consulta.pregunta, consulta.sesion)
+        datos = logica.consultar(
+            consulta.pregunta, consulta.sesion, request.headers.get("x-cliente-pais")
+        )
     except Exception:
         demo.devolver(cupo)
         raise

@@ -12,6 +12,7 @@ from servicio import (
     conversacion,
     corpus,
     observabilidad,
+    region,
     respaldo,
     seguridad,
 )
@@ -33,9 +34,12 @@ def responder(pregunta, sesion=None):
     return cadena.ejecutar(pregunta, respaldo.elegir_modelo(), sesion)
 
 
-def consultar(pregunta, sesion=None):
+def consultar(pregunta, sesion=None, pais=None):
     """La respuesta completa; si contestó el respaldo, lo dice."""
-    with respaldo.recoger_avisos() as avisos:
+    with region.visitante(pais), respaldo.recoger_avisos() as avisos:
+        if region.restringida():
+            observabilidad.anotar(region_restringida=True)
+            respaldo.avisar(respaldo.AVISO_REGION)
         texto, fuentes = responder(pregunta, sesion)
         sugerencia = sugerir(pregunta, texto, sesion)
     datos = {"respuesta": texto, "fuentes": fuentes, "sugerencia": sugerencia}

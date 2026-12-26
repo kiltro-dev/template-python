@@ -1,0 +1,6 @@
+# Al desplegar esta carpeta en Vercel solo suben vercel.json y api/.
+README.md
+actualizar.sh
+compose.servidor.yaml
+lucerna.caddy
+lucerna-actualizar.*

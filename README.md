@@ -141,6 +141,7 @@ Las variables disponibles son estas:
 - `INTERESADOS_CLAVE` (secreto): clave para leer los contactos. Vacía, la lectura responde 404.
 - `DEMO_DB` (configuración): archivo SQLite de contactos y cupos. Por omisión, el archivo demo.db de la carpeta datos.
 - `CABECERA_IP` (configuración): cabecera del proxy de la que la interfaz toma la IP del visitante. Por omisión, `X-Vercel-Forwarded-For`; si no viene, usa la última entrada de `X-Forwarded-For`.
+- `PROXY_CLAVE` (secreto): clave compartida con la función de Vercel de la demo. Con ella, `/preguntar` solo atiende lo que llega por ese proxy, que informa la IP y el país del visitante. Vacía, no se exige. Ver despliegue/README.md.
 
 En `.env.example` las opcionales vienen comentadas: descomenta solo la que quieras cambiar. Una variable opcional vacía vale lo mismo que ausente.
 
