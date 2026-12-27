@@ -199,6 +199,16 @@ def test_maximo_tres_envios_por_visitante_al_dia():
     assert interesar(ip="203.0.113.8").status_code == 200
 
 
+def test_tope_global_de_envios_aunque_cambie_la_ip(monkeypatch):
+    # Quien entra directo al servidor puede inventar la IP: el tope del día lo frena igual.
+    monkeypatch.setattr(demo, "ENVIOS_GLOBALES_POR_DIA", 4)
+    estados = [interesar(ip=f"203.0.113.{i}").status_code for i in range(10, 16)]
+    assert estados == [200, 200, 200, 200, 429, 429]
+    r = interesar(ip="203.0.113.99")
+    assert r.json()["motivo"] == "envios_global"
+    assert len(filas("SELECT id FROM interesados")) == 4
+
+
 def test_la_lista_no_existe_sin_clave_configurada():
     r = api_cliente.get("/interesados", headers={"Authorization": "Bearer x"})
     assert r.status_code == 404
