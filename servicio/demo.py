@@ -18,6 +18,9 @@ from servicio import config
 from servicio.config import ConfiguracionIncompleta
 
 ENVIOS_POR_DIA = 3
+# Tope de todo el formulario: la huella del visitante sale de una cabecera que
+# quien entre directo al servidor puede inventar, así que el spam se corta aquí.
+ENVIOS_GLOBALES_POR_DIA = 30
 CAMPOS = ("fecha", "nombre", "email", "organizacion", "mensaje")
 
 # Sin SAL_VISITANTES: una al azar por arranque (al reiniciar, el cupo por
@@ -35,7 +38,7 @@ _ESQUEMA = (
 
 
 class LimiteAlcanzado(Exception):
-    """Se llegó a un tope: motivo "visitante", "global" o "envios"."""
+    """Se llegó a un tope: motivo "visitante", "global", "envios" o "envios_global"."""
 
     def __init__(self, motivo, maximo):
         super().__init__(motivo)
@@ -150,6 +153,12 @@ def guardar_interesado(ip, datos):
         ).fetchone()[0]
         if envios >= ENVIOS_POR_DIA:
             raise LimiteAlcanzado("envios", ENVIOS_POR_DIA)
+        del_dia = base.execute(
+            "SELECT COUNT(*) FROM interesados WHERE fecha >= ?",
+            (ahora.date().isoformat(),),
+        ).fetchone()[0]
+        if del_dia >= ENVIOS_GLOBALES_POR_DIA:
+            raise LimiteAlcanzado("envios_global", ENVIOS_GLOBALES_POR_DIA)
         base.execute(
             f"INSERT INTO interesados (visitante, {', '.join(CAMPOS)}) "
             "VALUES (?, ?, ?, ?, ?, ?)",

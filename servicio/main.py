@@ -151,6 +151,7 @@ MENSAJES_DE_LIMITE = {
     "visitante": "Ya usaste tus preguntas de prueba de hoy.",
     "global": "La demo llegó a su tope de preguntas de hoy.",
     "envios": "Ya recibimos tus datos hoy.",
+    "envios_global": "El formulario llegó a su tope de hoy. Vuelve a intentarlo mañana.",
 }
 
 
